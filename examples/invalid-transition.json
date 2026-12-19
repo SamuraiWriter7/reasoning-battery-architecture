@@ -1,0 +1,71 @@
+{
+  "scenario_id": "RBA-EX-003",
+  "description": "An invalid transition attempts to bypass RECOVERY_CHECK and enter HIGH_POWER directly from SLEEP_HALT, despite otherwise valid recovery entry conditions.",
+  "profile_id": "rba-default-v0.1",
+  "expected_valid": false,
+  "steps": [
+    {
+      "step_id": "INVALID_RECOVERY_BYPASS",
+      "battery_state": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-INVALID-S001",
+        "state": "SLEEP_HALT",
+        "telemetry_status": "VALID",
+        "soc_percent": 90,
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "committed_energy_mj": 0,
+        "power_status": "OK",
+        "thermal_status": "OK",
+        "external_halt_required": false,
+        "emergency_stop_requested": false,
+        "emergency_latch": false,
+        "mode_permissions": {
+          "HIGH_POWER": true,
+          "NORMAL": true,
+          "ECO_REUSE": true
+        },
+        "clock_id": "RBA-INVALID-C001",
+        "monotonic_ms": 30000,
+        "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": 0,
+        "recovery_authorized": true,
+        "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-INVALID-S001",
+        "energy_unit": "mJ",
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "reasoning_budget_mj": 8000,
+        "committed_energy_mj": 0,
+        "available_energy_mj": 8000,
+        "commitment_deficit_mj": 0,
+        "allocations": [],
+        "task_id": null,
+        "requested_energy_mj": null,
+        "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1",
+        "transition_id": "RBA-INVALID-T001",
+        "snapshot_id": "RBA-INVALID-S001",
+        "profile_id": "rba-default-v0.1",
+        "from_state": "SLEEP_HALT",
+        "to_state": "HIGH_POWER",
+        "reason_code": "RECOVERY_ENTRY",
+        "halt_causes": [],
+        "clock_id": "RBA-INVALID-C001",
+        "monotonic_ms": 30000,
+        "eligibility_elapsed_ms": 30000
+      },
+      "task_requirements": null,
+      "expected": {
+        "next_state": "SLEEP_HALT",
+        "admission_decision": "NOT_REQUESTED",
+        "error_code": "INVALID_TRANSITION"
+      }
+    }
+  ]
+}
