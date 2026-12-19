@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rba:v0.1:battery-state",
+  "title": "RBA Battery State v0.1",
+  "description": "A control-state snapshot. Structural validity does not authorize reasoning or certify safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "state",
+    "telemetry_status",
+    "soc_percent",
+    "battery_energy_mj",
+    "safety_reserve_mj",
+    "committed_energy_mj",
+    "power_status",
+    "thermal_status",
+    "external_halt_required",
+    "emergency_stop_requested",
+    "emergency_latch",
+    "mode_permissions",
+    "clock_id",
+    "monotonic_ms",
+    "upward_eligible_since_ms",
+    "recovery_eligible_since_ms",
+    "recovery_authorized",
+    "recovery_check_status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "enum": [
+        "BOOT_CHECK",
+        "HIGH_POWER",
+        "NORMAL",
+        "ECO_REUSE",
+        "SLEEP_HALT",
+        "RECOVERY_CHECK"
+      ]
+    },
+    "telemetry_status": {
+      "enum": ["VALID", "STALE", "INVALID", "UNKNOWN"],
+      "description": "Validity and freshness classification of safety-critical telemetry."
+    },
+    "soc_percent": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Battery state of charge in percent. Null represents an unavailable or unusable reading."
+    },
+    "battery_energy_mj": {
+      "$ref": "#/$defs/nullable_energy_mj",
+      "description": "Conservative remaining usable energy before deducting the RBA safety reserve."
+    },
+    "safety_reserve_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "Configured protected remaining energy for safety functions."
+    },
+    "committed_energy_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "Outstanding unspent ordinary reasoning commitments; excludes safety reserve."
+    },
+    "power_status": {
+      "$ref": "#/$defs/resource_status"
+    },
+    "thermal_status": {
+      "$ref": "#/$defs/resource_status"
+    },
+    "external_halt_required": {
+      "type": "boolean",
+      "description": "Trusted external safety signal requiring halt independently of SOC."
+    },
+    "emergency_stop_requested": {
+      "type": "boolean"
+    },
+    "emergency_latch": {
+      "type": "boolean",
+      "description": "Persistent emergency halt latch. Charging alone must not clear it."
+    },
+    "mode_permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["HIGH_POWER", "NORMAL", "ECO_REUSE"],
+      "properties": {
+        "HIGH_POWER": {
+          "type": "boolean"
+        },
+        "NORMAL": {
+          "type": "boolean"
+        },
+        "ECO_REUSE": {
+          "type": "boolean"
+        }
+      }
+    },
+    "clock_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identity of the monotonic clock epoch used by all timer fields."
+    },
+    "monotonic_ms": {
+      "$ref": "#/$defs/nonnegative_integer",
+      "description": "Current monotonic time within clock_id, in milliseconds."
+    },
+    "upward_eligible_since_ms": {
+      "$ref": "#/$defs/nullable_nonnegative_integer",
+      "description": "Start of uninterrupted upward eligibility within the current clock epoch, or null."
+    },
+    "recovery_eligible_since_ms": {
+      "$ref": "#/$defs/nullable_nonnegative_integer",
+      "description": "Start of uninterrupted recovery eligibility within the current clock epoch, or null."
+    },
+    "recovery_authorized": {
+      "type": "boolean"
+    },
+    "recovery_check_status": {
+      "enum": ["NOT_STARTED", "PENDING", "PASSED", "FAILED"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "telemetry_status": {
+            "const": "VALID"
+          }
+        },
+        "required": ["telemetry_status"]
+      },
+      "then": {
+        "properties": {
+          "soc_percent": {
+            "type": "number"
+          },
+          "battery_energy_mj": {
+            "$ref": "#/$defs/energy_mj"
+          },
+          "power_status": {
+            "enum": ["OK", "LIMITED", "CRITICAL"]
+          },
+          "thermal_status": {
+            "enum": ["OK", "LIMITED", "CRITICAL"]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nullable_nonnegative_integer": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "energy_mj": {
+      "$ref": "#/$defs/nonnegative_integer"
+    },
+    "nullable_energy_mj": {
+      "$ref": "#/$defs/nullable_nonnegative_integer"
+    },
+    "resource_status": {
+      "enum": ["OK", "LIMITED", "CRITICAL", "UNKNOWN"]
+    }
+  }
+}
