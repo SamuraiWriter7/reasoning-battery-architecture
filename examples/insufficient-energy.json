@@ -1,0 +1,82 @@
+{
+  "scenario_id": "RBA-EX-002",
+  "description": "An authorized NORMAL-mode task exceeds unallocated reasoning energy. No compliant cheaper plan is available, and later resumption is permitted. The task is held while the system remains in NORMAL.",
+  "profile_id": "rba-default-v0.1",
+  "expected_valid": true,
+  "steps": [
+    {
+      "step_id": "INSUFFICIENT_BUDGET",
+      "battery_state": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-INSUFFICIENT-S001",
+        "state": "NORMAL",
+        "telemetry_status": "VALID",
+        "soc_percent": 65,
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "committed_energy_mj": 6000,
+        "power_status": "OK",
+        "thermal_status": "OK",
+        "external_halt_required": false,
+        "emergency_stop_requested": false,
+        "emergency_latch": false,
+        "mode_permissions": {
+          "HIGH_POWER": true,
+          "NORMAL": true,
+          "ECO_REUSE": true
+        },
+        "clock_id": "RBA-INSUFFICIENT-C001",
+        "monotonic_ms": 1000,
+        "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null,
+        "recovery_authorized": false,
+        "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-INSUFFICIENT-S001",
+        "energy_unit": "mJ",
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "reasoning_budget_mj": 8000,
+        "committed_energy_mj": 6000,
+        "available_energy_mj": 2000,
+        "commitment_deficit_mj": 0,
+        "allocations": [
+          {
+            "task_id": "RBA-INSUFFICIENT-TASK-A",
+            "remaining_energy_mj": 4000
+          },
+          {
+            "task_id": "RBA-INSUFFICIENT-TASK-B",
+            "remaining_energy_mj": 2000
+          }
+        ],
+        "task_id": "RBA-INSUFFICIENT-TASK-C",
+        "requested_energy_mj": 3000,
+        "cost_breakdown_mj": {
+          "retrieval_mj": 200,
+          "generation_mj": 1800,
+          "adaptation_mj": 200,
+          "verification_mj": 600,
+          "overhead_mj": 100,
+          "uncertainty_mj": 100
+        }
+      },
+      "mode_transition": null,
+      "task_requirements": {
+        "authorized": true,
+        "required_mode": "NORMAL",
+        "power_requirements_met": true,
+        "thermal_requirements_met": true,
+        "verification_plan_valid": true,
+        "alternative_plan_available": false,
+        "resume_permitted": true
+      },
+      "expected": {
+        "next_state": "NORMAL",
+        "admission_decision": "HOLD"
+      }
+    }
+  ]
+}
