@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rba:v0.1:reasoning-budget",
+  "title": "RBA Reasoning Budget v0.1",
+  "description": "A computed energy budget for a battery-state snapshot. Arithmetic consistency and execution permission require separate validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "energy_unit",
+    "battery_energy_mj",
+    "safety_reserve_mj",
+    "reasoning_budget_mj",
+    "committed_energy_mj",
+    "available_energy_mj",
+    "commitment_deficit_mj",
+    "allocations",
+    "task_id",
+    "requested_energy_mj",
+    "cost_breakdown_mj"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/nonempty_string",
+      "description": "Identifier of the corresponding battery-state snapshot."
+    },
+    "energy_unit": {
+      "const": "mJ"
+    },
+    "battery_energy_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "Conservative remaining usable energy before the RBA safety reserve is deducted."
+    },
+    "safety_reserve_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "Protected remaining safety energy, excluded from ordinary reasoning exactly once."
+    },
+    "reasoning_budget_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "max(0, battery_energy_mj - safety_reserve_mj)."
+    },
+    "committed_energy_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "Sum of outstanding unspent ordinary task allocations."
+    },
+    "available_energy_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "max(0, reasoning_budget_mj - committed_energy_mj)."
+    },
+    "commitment_deficit_mj": {
+      "$ref": "#/$defs/energy_mj",
+      "description": "max(0, committed_energy_mj - reasoning_budget_mj). A positive deficit requires reconciliation."
+    },
+    "allocations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/task_allocation"
+      },
+      "description": "Outstanding allocations before the proposed request. Task IDs must be unique across this list, as checked by the semantic validator."
+    },
+    "task_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "Task requesting a new or additional allocation, or null when no allocation is requested."
+    },
+    "requested_energy_mj": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Conservative requirement for a proposed new or additional allocation. Null means no request. This amount is not yet included in commitments."
+    },
+    "cost_breakdown_mj": {
+      "description": "Estimated components of the requested allocation, or null when no request exists.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/cost_breakdown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "requested_energy_mj": {
+            "type": "null"
+          }
+        },
+        "required": ["requested_energy_mj"]
+      },
+      "then": {
+        "properties": {
+          "task_id": {
+            "type": "null"
+          },
+          "cost_breakdown_mj": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "task_id": {
+            "$ref": "#/$defs/nonempty_string"
+          },
+          "cost_breakdown_mj": {
+            "$ref": "#/$defs/cost_breakdown"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "energy_mj": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nonempty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "remaining_energy_mj"
+      ],
+      "properties": {
+        "task_id": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "remaining_energy_mj": {
+          "$ref": "#/$defs/energy_mj"
+        }
+      }
+    },
+    "cost_breakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retrieval_mj",
+        "generation_mj",
+        "adaptation_mj",
+        "verification_mj",
+        "overhead_mj",
+        "uncertainty_mj"
+      ],
+      "properties": {
+        "retrieval_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "generation_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "adaptation_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "verification_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "overhead_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "uncertainty_mj": {
+          "$ref": "#/$defs/energy_mj"
+        }
+      }
+    }
+  }
+}
