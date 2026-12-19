@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rba:v0.1:mode-transition",
+  "title": "RBA Mode Transition v0.1",
+  "description": "A committed control-state transition. Structural validation checks permitted edges and reason categories, not runtime guard satisfaction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "transition_id",
+    "snapshot_id",
+    "profile_id",
+    "from_state",
+    "to_state",
+    "reason_code",
+    "halt_causes",
+    "clock_id",
+    "monotonic_ms",
+    "eligibility_elapsed_ms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "transition_id": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/nonempty_string",
+      "description": "Identifier of the pre-transition battery-state snapshot used for the decision."
+    },
+    "profile_id": {
+      "$ref": "#/$defs/nonempty_string",
+      "description": "Identifier of the transition configuration used to evaluate the guards."
+    },
+    "from_state": {
+      "$ref": "#/$defs/control_state"
+    },
+    "to_state": {
+      "$ref": "#/$defs/control_state"
+    },
+    "reason_code": {
+      "enum": [
+        "BOOT_SELECTION",
+        "REQUIRED_DEGRADATION",
+        "UPWARD_ELIGIBLE",
+        "HALT_REQUIRED",
+        "RECOVERY_ENTRY",
+        "RECOVERY_PASSED",
+        "RECOVERY_FAILED"
+      ]
+    },
+    "halt_causes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "EMERGENCY_STOP_REQUESTED",
+          "EMERGENCY_LATCH_ACTIVE",
+          "INVALID_TELEMETRY",
+          "SOC_AT_OR_BELOW_HALT",
+          "SAFETY_RESERVE_REACHED",
+          "CRITICAL_POWER",
+          "CRITICAL_THERMAL",
+          "EXTERNAL_HALT_REQUIRED",
+          "NO_PERMITTED_MODE"
+        ]
+      }
+    },
+    "clock_id": {
+      "$ref": "#/$defs/nonempty_string",
+      "description": "Monotonic clock epoch of the decision snapshot."
+    },
+    "monotonic_ms": {
+      "$ref": "#/$defs/nonnegative_integer",
+      "description": "Monotonic decision time in milliseconds."
+    },
+    "eligibility_elapsed_ms": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Continuous eligibility duration for upward escalation or recovery entry; null for other transitions."
+    }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "reason_code": {
+              "const": "BOOT_SELECTION"
+            },
+            "from_state": {
+              "const": "BOOT_CHECK"
+            },
+            "to_state": {
+              "enum": ["HIGH_POWER", "NORMAL", "ECO_REUSE"]
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "REQUIRED_DEGRADATION"
+            },
+            "from_state": {
+              "const": "HIGH_POWER"
+            },
+            "to_state": {
+              "enum": ["NORMAL", "ECO_REUSE"]
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "REQUIRED_DEGRADATION"
+            },
+            "from_state": {
+              "const": "NORMAL"
+            },
+            "to_state": {
+              "const": "ECO_REUSE"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "UPWARD_ELIGIBLE"
+            },
+            "from_state": {
+              "const": "ECO_REUSE"
+            },
+            "to_state": {
+              "const": "NORMAL"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "UPWARD_ELIGIBLE"
+            },
+            "from_state": {
+              "const": "NORMAL"
+            },
+            "to_state": {
+              "const": "HIGH_POWER"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "HALT_REQUIRED"
+            },
+            "from_state": {
+              "enum": [
+                "BOOT_CHECK",
+                "HIGH_POWER",
+                "NORMAL",
+                "ECO_REUSE",
+                "RECOVERY_CHECK"
+              ]
+            },
+            "to_state": {
+              "const": "SLEEP_HALT"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "RECOVERY_ENTRY"
+            },
+            "from_state": {
+              "const": "SLEEP_HALT"
+            },
+            "to_state": {
+              "const": "RECOVERY_CHECK"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "RECOVERY_PASSED"
+            },
+            "from_state": {
+              "const": "RECOVERY_CHECK"
+            },
+            "to_state": {
+              "const": "ECO_REUSE"
+            }
+          }
+        },
+        {
+          "properties": {
+            "reason_code": {
+              "const": "RECOVERY_FAILED"
+            },
+            "from_state": {
+              "const": "RECOVERY_CHECK"
+            },
+            "to_state": {
+              "const": "SLEEP_HALT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "properties": {
+          "reason_code": {
+            "const": "HALT_REQUIRED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "halt_causes": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "halt_causes": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "reason_code": {
+            "enum": ["UPWARD_ELIGIBLE", "RECOVERY_ENTRY"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "eligibility_elapsed_ms": {
+            "$ref": "#/$defs/nonnegative_integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "eligibility_elapsed_ms": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "control_state": {
+      "enum": [
+        "BOOT_CHECK",
+        "HIGH_POWER",
+        "NORMAL",
+        "ECO_REUSE",
+        "SLEEP_HALT",
+        "RECOVERY_CHECK"
+      ]
+    },
+    "nonempty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
