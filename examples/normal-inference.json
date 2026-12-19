@@ -1,0 +1,133 @@
+{
+  "scenario_id": "RBA-EX-001",
+  "description": "Fresh boot selects NORMAL at 65 percent SOC, followed by an authorized reasoning request within the available energy budget.",
+  "profile_id": "rba-default-v0.1",
+  "expected_valid": true,
+  "steps": [
+    {
+      "step_id": "BOOT",
+      "battery_state": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-NORMAL-S001",
+        "state": "BOOT_CHECK",
+        "telemetry_status": "VALID",
+        "soc_percent": 65,
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "committed_energy_mj": 0,
+        "power_status": "OK",
+        "thermal_status": "OK",
+        "external_halt_required": false,
+        "emergency_stop_requested": false,
+        "emergency_latch": false,
+        "mode_permissions": {
+          "HIGH_POWER": true,
+          "NORMAL": true,
+          "ECO_REUSE": true
+        },
+        "clock_id": "RBA-NORMAL-C001",
+        "monotonic_ms": 0,
+        "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null,
+        "recovery_authorized": false,
+        "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-NORMAL-S001",
+        "energy_unit": "mJ",
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "reasoning_budget_mj": 8000,
+        "committed_energy_mj": 0,
+        "available_energy_mj": 8000,
+        "commitment_deficit_mj": 0,
+        "allocations": [],
+        "task_id": null,
+        "requested_energy_mj": null,
+        "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1",
+        "transition_id": "RBA-NORMAL-T001",
+        "snapshot_id": "RBA-NORMAL-S001",
+        "profile_id": "rba-default-v0.1",
+        "from_state": "BOOT_CHECK",
+        "to_state": "NORMAL",
+        "reason_code": "BOOT_SELECTION",
+        "halt_causes": [],
+        "clock_id": "RBA-NORMAL-C001",
+        "monotonic_ms": 0,
+        "eligibility_elapsed_ms": null
+      },
+      "task_requirements": null,
+      "expected": {
+        "next_state": "NORMAL",
+        "admission_decision": "NOT_REQUESTED"
+      }
+    },
+    {
+      "step_id": "ADMISSION",
+      "battery_state": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-NORMAL-S002",
+        "state": "NORMAL",
+        "telemetry_status": "VALID",
+        "soc_percent": 65,
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "committed_energy_mj": 0,
+        "power_status": "OK",
+        "thermal_status": "OK",
+        "external_halt_required": false,
+        "emergency_stop_requested": false,
+        "emergency_latch": false,
+        "mode_permissions": {
+          "HIGH_POWER": true,
+          "NORMAL": true,
+          "ECO_REUSE": true
+        },
+        "clock_id": "RBA-NORMAL-C001",
+        "monotonic_ms": 1000,
+        "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null,
+        "recovery_authorized": false,
+        "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1",
+        "snapshot_id": "RBA-NORMAL-S002",
+        "energy_unit": "mJ",
+        "battery_energy_mj": 10000,
+        "safety_reserve_mj": 2000,
+        "reasoning_budget_mj": 8000,
+        "committed_energy_mj": 0,
+        "available_energy_mj": 8000,
+        "commitment_deficit_mj": 0,
+        "allocations": [],
+        "task_id": "RBA-NORMAL-TASK-001",
+        "requested_energy_mj": 3000,
+        "cost_breakdown_mj": {
+          "retrieval_mj": 200,
+          "generation_mj": 1800,
+          "adaptation_mj": 200,
+          "verification_mj": 600,
+          "overhead_mj": 100,
+          "uncertainty_mj": 100
+        }
+      },
+      "mode_transition": null,
+      "task_requirements": {
+        "authorized": true,
+        "required_mode": "NORMAL",
+        "power_requirements_met": true,
+        "thermal_requirements_met": true,
+        "verification_plan_valid": true
+      },
+      "expected": {
+        "next_state": "NORMAL",
+        "admission_decision": "ADMIT"
+      }
+    }
+  ]
+}
