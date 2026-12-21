@@ -1,0 +1,248 @@
+{
+  "scenario_id": "RBA-EX-004",
+  "description": "Phase 2 hysteresis fixture. Starts in HIGH_POWER. In this event-driven simulation, all inputs remain unchanged between listed events and eligibility history is trusted; isolated real telemetry snapshots do not prove continuity.",
+  "profile_id": "rba-default-v0.1",
+  "expected_valid": true,
+  "steps": [
+    {
+      "step_id": "HIGH_BOUNDARY",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S001", "state": "HIGH_POWER",
+        "telemetry_status": "VALID", "soc_percent": 80, "battery_energy_mj": 8000,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 0, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S001", "energy_unit": "mJ",
+        "battery_energy_mj": 8000, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7000,
+        "committed_energy_mj": 0, "available_energy_mj": 7000, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "HIGH_POWER", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "HIGH_DEGRADE",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S002", "state": "HIGH_POWER",
+        "telemetry_status": "VALID", "soc_percent": 79, "battery_energy_mj": 7900,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 1000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S002", "energy_unit": "mJ",
+        "battery_energy_mj": 7900, "safety_reserve_mj": 1000, "reasoning_budget_mj": 6900,
+        "committed_energy_mj": 0, "available_energy_mj": 6900, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1", "transition_id": "RBA-HYST-T002", "snapshot_id": "RBA-HYST-S002",
+        "profile_id": "rba-default-v0.1", "from_state": "HIGH_POWER", "to_state": "NORMAL",
+        "reason_code": "REQUIRED_DEGRADATION", "halt_causes": [],
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 1000, "eligibility_elapsed_ms": null
+      },
+      "task_requirements": null,
+      "expected": {"next_state": "NORMAL", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "NORMAL_BOUNDARY",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S003", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 40, "battery_energy_mj": 4000,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 2000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S003", "energy_unit": "mJ",
+        "battery_energy_mj": 4000, "safety_reserve_mj": 1000, "reasoning_budget_mj": 3000,
+        "committed_energy_mj": 0, "available_energy_mj": 3000, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "NORMAL", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "NORMAL_DEGRADE",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S004", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 39, "battery_energy_mj": 3900,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 3000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S004", "energy_unit": "mJ",
+        "battery_energy_mj": 3900, "safety_reserve_mj": 1000, "reasoning_budget_mj": 2900,
+        "committed_energy_mj": 0, "available_energy_mj": 2900, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1", "transition_id": "RBA-HYST-T004", "snapshot_id": "RBA-HYST-S004",
+        "profile_id": "rba-default-v0.1", "from_state": "NORMAL", "to_state": "ECO_REUSE",
+        "reason_code": "REQUIRED_DEGRADATION", "halt_causes": [],
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 3000, "eligibility_elapsed_ms": null
+      },
+      "task_requirements": null,
+      "expected": {"next_state": "ECO_REUSE", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "ECO_HYSTERESIS",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S005", "state": "ECO_REUSE",
+        "telemetry_status": "VALID", "soc_percent": 45, "battery_energy_mj": 4500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 4000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S005", "energy_unit": "mJ",
+        "battery_energy_mj": 4500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 3500,
+        "committed_energy_mj": 0, "available_energy_mj": 3500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "ECO_REUSE", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "NORMAL_DWELL_START",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S006", "state": "ECO_REUSE",
+        "telemetry_status": "VALID", "soc_percent": 48, "battery_energy_mj": 4800,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 5000, "upward_eligible_since_ms": 5000,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S006", "energy_unit": "mJ",
+        "battery_energy_mj": 4800, "safety_reserve_mj": 1000, "reasoning_budget_mj": 3800,
+        "committed_energy_mj": 0, "available_energy_mj": 3800, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "ECO_REUSE", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "NORMAL_DWELL_29S",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S007", "state": "ECO_REUSE",
+        "telemetry_status": "VALID", "soc_percent": 48, "battery_energy_mj": 4800,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 34000, "upward_eligible_since_ms": 5000,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S007", "energy_unit": "mJ",
+        "battery_energy_mj": 4800, "safety_reserve_mj": 1000, "reasoning_budget_mj": 3800,
+        "committed_energy_mj": 0, "available_energy_mj": 3800, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "ECO_REUSE", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "NORMAL_DWELL_30S",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S008", "state": "ECO_REUSE",
+        "telemetry_status": "VALID", "soc_percent": 48, "battery_energy_mj": 4800,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 35000, "upward_eligible_since_ms": 5000,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S008", "energy_unit": "mJ",
+        "battery_energy_mj": 4800, "safety_reserve_mj": 1000, "reasoning_budget_mj": 3800,
+        "committed_energy_mj": 0, "available_energy_mj": 3800, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1", "transition_id": "RBA-HYST-T008", "snapshot_id": "RBA-HYST-S008",
+        "profile_id": "rba-default-v0.1", "from_state": "ECO_REUSE", "to_state": "NORMAL",
+        "reason_code": "UPWARD_ELIGIBLE", "halt_causes": [],
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 35000, "eligibility_elapsed_ms": 30000
+      },
+      "task_requirements": null,
+      "expected": {"next_state": "NORMAL", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "HIGH_DWELL_START",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S009", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 85, "battery_energy_mj": 8500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 36000, "upward_eligible_since_ms": 36000,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S009", "energy_unit": "mJ",
+        "battery_energy_mj": 8500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7500,
+        "committed_energy_mj": 0, "available_energy_mj": 7500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "NORMAL", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "HIGH_DWELL_30S",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S010", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 85, "battery_energy_mj": 8500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 66000, "upward_eligible_since_ms": 36000,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HYST-S010", "energy_unit": "mJ",
+        "battery_energy_mj": 8500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7500,
+        "committed_energy_mj": 0, "available_energy_mj": 7500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null, "cost_breakdown_mj": null
+      },
+      "mode_transition": {
+        "schema_version": "0.1", "transition_id": "RBA-HYST-T010", "snapshot_id": "RBA-HYST-S010",
+        "profile_id": "rba-default-v0.1", "from_state": "NORMAL", "to_state": "HIGH_POWER",
+        "reason_code": "UPWARD_ELIGIBLE", "halt_causes": [],
+        "clock_id": "RBA-HYST-C001", "monotonic_ms": 66000, "eligibility_elapsed_ms": 30000
+      },
+      "task_requirements": null,
+      "expected": {"next_state": "HIGH_POWER", "admission_decision": "NOT_REQUESTED"}
+    }
+  ]
+}
