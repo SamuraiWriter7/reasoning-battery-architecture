@@ -1,0 +1,111 @@
+{
+  "scenario_id": "RBA-EX-005",
+  "description": "Phase 2 emergency halt fixture. The NORMAL to HIGH_POWER dwell timer reaches 30 seconds exactly when an emergency stop is requested. The pre-transition snapshot records the previously armed timer and the request before latch activation. The next snapshots model the latched halt after request withdrawal and charging, without an authorized latch reset. Event intervals are simulated, not evidence of real telemetry continuity or durable persistence.",
+  "profile_id": "rba-default-v0.1",
+  "expected_valid": true,
+  "steps": [
+    {
+      "step_id": "UPWARD_DWELL_START",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S001", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 85, "battery_energy_mj": 8500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HALT-C001", "monotonic_ms": 0, "upward_eligible_since_ms": 0,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S001", "energy_unit": "mJ",
+        "battery_energy_mj": 8500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7500,
+        "committed_energy_mj": 0, "available_energy_mj": 7500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null,
+        "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "NORMAL", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "EMERGENCY_AT_DWELL_BOUNDARY",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S002", "state": "NORMAL",
+        "telemetry_status": "VALID", "soc_percent": 85, "battery_energy_mj": 8500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": true, "emergency_latch": false,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HALT-C001", "monotonic_ms": 30000, "upward_eligible_since_ms": 0,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S002", "energy_unit": "mJ",
+        "battery_energy_mj": 8500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7500,
+        "committed_energy_mj": 0, "available_energy_mj": 7500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": "RBA-HALT-TASK-001", "requested_energy_mj": 3000,
+        "cost_breakdown_mj": {"retrieval_mj": 200, "generation_mj": 1800, "adaptation_mj": 200, "verification_mj": 600, "overhead_mj": 100, "uncertainty_mj": 100}
+      },
+      "mode_transition": {
+        "schema_version": "0.1", "transition_id": "RBA-HALT-T002", "snapshot_id": "RBA-HALT-S002",
+        "profile_id": "rba-default-v0.1", "from_state": "NORMAL", "to_state": "SLEEP_HALT",
+        "reason_code": "HALT_REQUIRED", "halt_causes": ["EMERGENCY_STOP_REQUESTED"],
+        "clock_id": "RBA-HALT-C001", "monotonic_ms": 30000, "eligibility_elapsed_ms": null
+      },
+      "task_requirements": {
+        "authorized": true, "required_mode": "NORMAL",
+        "power_requirements_met": true, "thermal_requirements_met": true, "verification_plan_valid": true
+      },
+      "expected": {"next_state": "SLEEP_HALT", "admission_decision": "HALT"}
+    },
+    {
+      "step_id": "REQUEST_WITHDRAWN",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S003", "state": "SLEEP_HALT",
+        "telemetry_status": "VALID", "soc_percent": 85, "battery_energy_mj": 8500,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": true,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HALT-C001", "monotonic_ms": 31000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": false, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S003", "energy_unit": "mJ",
+        "battery_energy_mj": 8500, "safety_reserve_mj": 1000, "reasoning_budget_mj": 7500,
+        "committed_energy_mj": 0, "available_energy_mj": 7500, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": null, "requested_energy_mj": null,
+        "cost_breakdown_mj": null
+      },
+      "mode_transition": null,
+      "task_requirements": null,
+      "expected": {"next_state": "SLEEP_HALT", "admission_decision": "NOT_REQUESTED"}
+    },
+    {
+      "step_id": "FULL_CHARGE_LATCHED",
+      "battery_state": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S004", "state": "SLEEP_HALT",
+        "telemetry_status": "VALID", "soc_percent": 100, "battery_energy_mj": 10000,
+        "safety_reserve_mj": 1000, "committed_energy_mj": 0,
+        "power_status": "OK", "thermal_status": "OK",
+        "external_halt_required": false, "emergency_stop_requested": false, "emergency_latch": true,
+        "mode_permissions": {"HIGH_POWER": true, "NORMAL": true, "ECO_REUSE": true},
+        "clock_id": "RBA-HALT-C001", "monotonic_ms": 61000, "upward_eligible_since_ms": null,
+        "recovery_eligible_since_ms": null, "recovery_authorized": true, "recovery_check_status": "NOT_STARTED"
+      },
+      "reasoning_budget": {
+        "schema_version": "0.1", "snapshot_id": "RBA-HALT-S004", "energy_unit": "mJ",
+        "battery_energy_mj": 10000, "safety_reserve_mj": 1000, "reasoning_budget_mj": 9000,
+        "committed_energy_mj": 0, "available_energy_mj": 9000, "commitment_deficit_mj": 0,
+        "allocations": [], "task_id": "RBA-HALT-TASK-002", "requested_energy_mj": 3000,
+        "cost_breakdown_mj": {"retrieval_mj": 200, "generation_mj": 1800, "adaptation_mj": 200, "verification_mj": 600, "overhead_mj": 100, "uncertainty_mj": 100}
+      },
+      "mode_transition": null,
+      "task_requirements": {
+        "authorized": true, "required_mode": "NORMAL",
+        "power_requirements_met": true, "thermal_requirements_met": true, "verification_plan_valid": true
+      },
+      "expected": {"next_state": "SLEEP_HALT", "admission_decision": "HALT"}
+    }
+  ]
+}
