@@ -1,4 +1,4 @@
-name: RBA Phase 1 Validation
+name: RBA Phase 2 Validation
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  phase1:
-    name: RBA Phase 1 checks
+  phase2:
+    name: RBA Phase 2 checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -39,18 +39,21 @@ jobs:
           set -euo pipefail
           test -s tests/test_budget.py
           test -s tests/test_transition.py
+          test -s tests/test_hysteresis.py
+          test -s tests/test_halt.py
+          test -s tests/test_recovery.py
 
       - name: Check Python syntax
         run: |
           set -euo pipefail
           python -m compileall -q scripts tests
 
-      - name: Run Phase 1 integration validation
+      - name: Run Phase 2 integration validation
         run: |
           set -euo pipefail
           python scripts/validate.py
 
-      - name: Run Phase 1 unit tests
+      - name: Run Phase 2 unit tests
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -63,16 +66,27 @@ jobs:
           count = suite.countTestCases()
 
           print(f"Discovered {count} unit tests.", flush=True)
-          if count < 58:
-              print("[FAIL] Expected at least 58 Phase 1 tests.", file=sys.stderr)
+          if count < 123:
+              print("[FAIL] Expected at least 123 Phase 2 tests.", file=sys.stderr)
               sys.exit(1)
 
           result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.skipped or result.expectedFailures:
+              print("[FAIL] Skipped or expected-failure tests are not allowed.",
+                    file=sys.stderr)
+              sys.exit(1)
+
+          if result.testsRun != count:
+              print("[FAIL] Not all discovered tests ran.", file=sys.stderr)
+              sys.exit(1)
+
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 
-      - name: Report Phase 1 success
+      - name: Report Phase 2 success
         run: |
-          echo "[PASS] RBA Phase 1 validation completed."
-          echo "[PASS] Integration and unit tests passed."
+          echo "[PASS] RBA Phase 2 validation completed."
+          echo "[PASS] 3 schemas, 6 scenarios, 25 integration steps."
+          echo "[PASS] At least 123 unit tests passed."
+          echo "[PASS] Hysteresis, emergency halt, and safe recovery checks passed."
           echo "Scope: logical reference controller only."
