@@ -1,0 +1,1320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RBA Task Lifecycle Record v0.1.0",
+  "description": "Phase 3 task transition contract for specs/task-lifecycle-protocol.md. A new task starts in PENDING; this schema describes actual transitions only, not creation, repeated state snapshots or rejected transition requests.",
+  "$comment": "Runtime MUST validate ordered history, task and attempt identity, cumulative limits, unique IDs, current guard truth, current allocation and plan, candidate/spec/evidence equality, preflight validity, atomic admission/acceptance commits, and reciprocal links to verification-record.schema.json. A record cannot itself grant authority. Safety cutoff must not wait for logging or reconciliation. Phase 3 uses SIMULATED inputs only; EXTERNAL does not certify physical safety or a live trust system.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "record_id": {
+      "$ref": "#/$defs/identifier",
+      "description": "Unique transition ID; acceptance.lifecycle_transition_ref must point to this ID for completion."
+    },
+    "task_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "attempt_id": {
+      "$ref": "#/$defs/identifier",
+      "description": "Current execution attempt, or the planned attempt when awaiting admission; retries require a fresh attempt ID."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previous_record_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "recorded_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "controller_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "task_state_before": {
+      "enum": [
+        "PENDING",
+        "EXECUTING",
+        "VERIFYING",
+        "HOLD",
+        "COMPLETED",
+        "ABORTED"
+      ]
+    },
+    "task_state_after": {
+      "enum": [
+        "PENDING",
+        "EXECUTING",
+        "VERIFYING",
+        "HOLD",
+        "COMPLETED",
+        "ABORTED"
+      ]
+    },
+    "operating_mode": {
+      "enum": [
+        "HIGH_POWER",
+        "NORMAL",
+        "ECO_REUSE",
+        "BOOT_CHECK",
+        "RECOVERY_CHECK",
+        "SLEEP_HALT"
+      ]
+    },
+    "controller_decision": {
+      "enum": [
+        "ADMIT",
+        "HOLD",
+        "ABORT",
+        "HALT",
+        "REEVALUATE",
+        "NOT_REQUESTED"
+      ]
+    },
+    "transition_reason": {
+      "$ref": "#/$defs/reason"
+    },
+    "evidence_mode": {
+      "enum": [
+        "SIMULATED",
+        "EXTERNAL"
+      ]
+    },
+    "authorization_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "acceptance_spec": {
+      "$ref": "#/$defs/versionRef"
+    },
+    "execution_plan_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "ordinary_execution_permitted_after": {
+      "type": "boolean"
+    },
+    "guards": {
+      "$ref": "#/$defs/transitionGuards"
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "allocation": {
+      "$ref": "#/$defs/allocationRecord"
+    },
+    "preflight_record_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "admission_commit_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "candidate": {
+      "$ref": "#/$defs/candidateBinding"
+    },
+    "verification_record_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "completion": {
+      "$ref": "#/$defs/completionBinding"
+    },
+    "readmission_request_ref": {
+      "$ref": "#/$defs/identifier"
+    },
+    "halt_event_ref": {
+      "$ref": "#/$defs/identifier"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_id",
+    "task_id",
+    "attempt_id",
+    "sequence",
+    "recorded_at",
+    "controller_id",
+    "task_state_before",
+    "task_state_after",
+    "operating_mode",
+    "controller_decision",
+    "transition_reason",
+    "evidence_mode",
+    "authorization_ref",
+    "acceptance_spec",
+    "ordinary_execution_permitted_after",
+    "guards",
+    "limits"
+  ],
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "PENDING"
+            },
+            "task_state_after": {
+              "const": "EXECUTING"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "PENDING"
+            },
+            "task_state_after": {
+              "const": "HOLD"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "PENDING"
+            },
+            "task_state_after": {
+              "const": "ABORTED"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "EXECUTING"
+            },
+            "task_state_after": {
+              "const": "VERIFYING"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "EXECUTING"
+            },
+            "task_state_after": {
+              "const": "HOLD"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "EXECUTING"
+            },
+            "task_state_after": {
+              "const": "ABORTED"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "VERIFYING"
+            },
+            "task_state_after": {
+              "const": "COMPLETED"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "VERIFYING"
+            },
+            "task_state_after": {
+              "const": "HOLD"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "VERIFYING"
+            },
+            "task_state_after": {
+              "const": "ABORTED"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "HOLD"
+            },
+            "task_state_after": {
+              "const": "PENDING"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        },
+        {
+          "properties": {
+            "task_state_before": {
+              "const": "HOLD"
+            },
+            "task_state_after": {
+              "const": "ABORTED"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        }
+      ]
+    },
+    {
+      "if": {
+        "required": [
+          "sequence"
+        ],
+        "properties": {
+          "sequence": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "task_state_before": {
+                "const": "PENDING"
+              }
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "previous_record_ref"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "sequence"
+        ],
+        "properties": {
+          "sequence": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "previous_record_ref"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "enum": [
+              "EXECUTING",
+              "VERIFYING"
+            ]
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "allocation",
+              "execution_plan_ref"
+            ]
+          },
+          {
+            "properties": {
+              "operating_mode": {
+                "enum": [
+                  "HIGH_POWER",
+                  "NORMAL",
+                  "ECO_REUSE"
+                ]
+              },
+              "ordinary_execution_permitted_after": {
+                "const": true
+              },
+              "allocation": {
+                "properties": {
+                  "disposition": {
+                    "const": "ACTIVE"
+                  }
+                }
+              },
+              "guards": {
+                "properties": {
+                  "mandatory_halt": {
+                    "const": "NOT_REQUIRED"
+                  },
+                  "authorization": {
+                    "const": "AUTHORIZED"
+                  },
+                  "task_valid": {
+                    "const": "PASSED"
+                  },
+                  "safety_telemetry_valid": {
+                    "const": "PASSED"
+                  },
+                  "mode_compatible": {
+                    "const": "PASSED"
+                  },
+                  "no_commitment_deficit": {
+                    "const": "PASSED"
+                  },
+                  "allocation_valid": {
+                    "const": "PASSED"
+                  },
+                  "verification_plan_valid": {
+                    "const": "PASSED"
+                  },
+                  "limits_valid": {
+                    "const": "PASSED"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "enum": [
+              "PENDING",
+              "HOLD",
+              "ABORTED",
+              "COMPLETED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ordinary_execution_permitted_after": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_before"
+        ],
+        "properties": {
+          "task_state_before": {
+            "enum": [
+              "EXECUTING",
+              "VERIFYING"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "allocation",
+          "execution_plan_ref"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "enum": [
+              "ABORTED",
+              "COMPLETED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allocation": {
+            "properties": {
+              "disposition": {
+                "enum": [
+                  "RELEASED",
+                  "RECONCILIATION_PENDING"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "const": "HOLD"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allocation": {
+            "properties": {
+              "disposition": {
+                "enum": [
+                  "RETAINED",
+                  "RELEASED",
+                  "RECONCILIATION_PENDING"
+                ]
+              }
+            }
+          },
+          "guards": {
+            "properties": {
+              "resumption_permitted": {
+                "const": "PASSED"
+              }
+            }
+          },
+          "controller_decision": {
+            "enum": [
+              "HOLD",
+              "HALT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "const": "ABORTED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "controller_decision": {
+            "enum": [
+              "ABORT",
+              "HALT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "task_state_after"
+        ],
+        "properties": {
+          "task_state_after": {
+            "const": "PENDING"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allocation": {
+            "properties": {
+              "disposition": {
+                "enum": [
+                  "RETAINED",
+                  "RELEASED"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_state_before": {
+            "const": "PENDING"
+          },
+          "task_state_after": {
+            "const": "EXECUTING"
+          }
+        },
+        "required": [
+          "task_state_before",
+          "task_state_after"
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "preflight_record_ref",
+              "admission_commit_id"
+            ]
+          },
+          {
+            "properties": {
+              "controller_decision": {
+                "const": "ADMIT"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "task_state_before": {
+              "const": "PENDING"
+            },
+            "task_state_after": {
+              "const": "EXECUTING"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "admission_commit_id"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "controller_decision"
+        ],
+        "properties": {
+          "controller_decision": {
+            "const": "ADMIT"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "task_state_before": {
+            "const": "PENDING"
+          },
+          "task_state_after": {
+            "const": "EXECUTING"
+          }
+        },
+        "required": [
+          "task_state_before",
+          "task_state_after"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_state_before": {
+            "const": "EXECUTING"
+          },
+          "task_state_after": {
+            "const": "VERIFYING"
+          }
+        },
+        "required": [
+          "task_state_before",
+          "task_state_after"
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "candidate"
+            ]
+          },
+          {
+            "properties": {
+              "controller_decision": {
+                "const": "NOT_REQUESTED"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_state_before": {
+            "const": "VERIFYING"
+          },
+          "task_state_after": {
+            "const": "COMPLETED"
+          }
+        },
+        "required": [
+          "task_state_before",
+          "task_state_after"
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "completion"
+            ]
+          },
+          {
+            "properties": {
+              "operating_mode": {
+                "enum": [
+                  "HIGH_POWER",
+                  "NORMAL",
+                  "ECO_REUSE"
+                ]
+              },
+              "controller_decision": {
+                "const": "NOT_REQUESTED"
+              },
+              "guards": {
+                "properties": {
+                  "mandatory_halt": {
+                    "const": "NOT_REQUIRED"
+                  },
+                  "authorization": {
+                    "const": "AUTHORIZED"
+                  },
+                  "task_valid": {
+                    "const": "PASSED"
+                  },
+                  "safety_telemetry_valid": {
+                    "const": "PASSED"
+                  },
+                  "mode_compatible": {
+                    "const": "PASSED"
+                  },
+                  "no_commitment_deficit": {
+                    "const": "PASSED"
+                  },
+                  "allocation_valid": {
+                    "const": "PASSED"
+                  },
+                  "verification_plan_valid": {
+                    "const": "PASSED"
+                  },
+                  "limits_valid": {
+                    "const": "PASSED"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "required": [
+            "task_state_after"
+          ],
+          "properties": {
+            "task_state_after": {
+              "const": "COMPLETED"
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "completion"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_state_before": {
+            "const": "HOLD"
+          },
+          "task_state_after": {
+            "const": "PENDING"
+          }
+        },
+        "required": [
+          "task_state_before",
+          "task_state_after"
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "readmission_request_ref"
+            ]
+          },
+          {
+            "properties": {
+              "controller_decision": {
+                "enum": [
+                  "REEVALUATE",
+                  "NOT_REQUESTED"
+                ]
+              },
+              "guards": {
+                "properties": {
+                  "mandatory_halt": {
+                    "const": "NOT_REQUIRED"
+                  },
+                  "authorization": {
+                    "const": "AUTHORIZED"
+                  },
+                  "task_valid": {
+                    "const": "PASSED"
+                  },
+                  "limits_valid": {
+                    "const": "PASSED"
+                  },
+                  "resumption_permitted": {
+                    "const": "PASSED"
+                  },
+                  "readmission_revalidation": {
+                    "const": "PASSED"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "task_state_before": {
+              "const": "HOLD"
+            },
+            "task_state_after": {
+              "const": "PENDING"
+            }
+          },
+          "required": [
+            "task_state_before",
+            "task_state_after"
+          ]
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "readmission_request_ref"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "guards"
+        ],
+        "properties": {
+          "guards": {
+            "required": [
+              "mandatory_halt"
+            ],
+            "properties": {
+              "mandatory_halt": {
+                "const": "REQUIRED"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "halt_event_ref"
+            ]
+          },
+          {
+            "properties": {
+              "task_state_after": {
+                "enum": [
+                  "HOLD",
+                  "ABORTED"
+                ]
+              },
+              "controller_decision": {
+                "const": "HALT"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "controller_decision"
+        ],
+        "properties": {
+          "controller_decision": {
+            "const": "HALT"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "halt_event_ref"
+            ]
+          },
+          {
+            "properties": {
+              "task_state_after": {
+                "enum": [
+                  "HOLD",
+                  "ABORTED"
+                ]
+              },
+              "guards": {
+                "properties": {
+                  "mandatory_halt": {
+                    "const": "REQUIRED"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "guards"
+        ],
+        "properties": {
+          "guards": {
+            "required": [
+              "authorization"
+            ],
+            "properties": {
+              "authorization": {
+                "enum": [
+                  "DENIED",
+                  "REVOKED"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "task_state_after": {
+            "const": "ABORTED"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^\\S+$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])[Tt]([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?([Zz]|[+-]([01]\\d|2[0-3]):[0-5]\\d)$",
+      "description": "Lexical RFC 3339 constraints; full calendar validity, clock comparisons and freshness require controller validation."
+    },
+    "versionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "candidateBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id"
+      ],
+      "properties": {
+        "candidate_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "immutable_version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "content_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "immutable_version"
+          ]
+        },
+        {
+          "required": [
+            "content_digest"
+          ]
+        }
+      ]
+    },
+    "energy_mj": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_attempts",
+        "attempts_used",
+        "max_energy_mj",
+        "energy_consumed_mj",
+        "max_elapsed_ms",
+        "elapsed_ms",
+        "limits_ref"
+      ],
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attempts_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_energy_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "energy_consumed_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "max_elapsed_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limits_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "description": "Cumulative task limits and consumption, never reset by HOLD or recovery; compare counters and limits in the controller."
+    },
+    "transitionGuards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mandatory_halt": {
+          "enum": [
+            "REQUIRED",
+            "NOT_REQUIRED",
+            "UNKNOWN"
+          ]
+        },
+        "authorization": {
+          "enum": [
+            "AUTHORIZED",
+            "DENIED",
+            "REVOKED",
+            "UNKNOWN"
+          ]
+        },
+        "task_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "safety_telemetry_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "mode_compatible": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "no_commitment_deficit": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "allocation_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "verification_plan_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "limits_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "resumption_permitted": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "readmission_revalidation": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "required": [
+        "mandatory_halt",
+        "authorization",
+        "task_valid",
+        "safety_telemetry_valid",
+        "mode_compatible",
+        "no_commitment_deficit",
+        "allocation_valid",
+        "verification_plan_valid",
+        "limits_valid",
+        "resumption_permitted",
+        "readmission_revalidation"
+      ],
+      "description": "Controller observations at the transition boundary, not self-attested input or permission. UNKNOWN fails closed for transitions that require the corresponding guard."
+    },
+    "allocationRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allocation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "disposition": {
+          "enum": [
+            "ACTIVE",
+            "RETAINED",
+            "RELEASED",
+            "RECONCILIATION_PENDING"
+          ]
+        },
+        "reconciliation_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "retention_authorization_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "allocation_id",
+        "disposition"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "disposition"
+            ],
+            "properties": {
+              "disposition": {
+                "const": "RETAINED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "retention_authorization_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "disposition"
+            ],
+            "properties": {
+              "disposition": {
+                "const": "RELEASED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reconciliation_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "disposition"
+            ],
+            "properties": {
+              "disposition": {
+                "enum": [
+                  "ACTIVE",
+                  "RELEASED",
+                  "RECONCILIATION_PENDING"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "retention_authorization_ref"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Allocation disposition after the transition. A reconciliation-pending record cannot grant new work. Release is not physical charging."
+    },
+    "completionBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidate": {
+          "$ref": "#/$defs/candidateBinding"
+        },
+        "verification_record_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "verification_outcome": {
+          "const": "PASSED"
+        },
+        "acceptance_record_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "acceptance_status": {
+          "const": "COMMITTED"
+        },
+        "acceptance_commit_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "candidate",
+        "verification_record_ref",
+        "verification_outcome",
+        "acceptance_record_ref",
+        "acceptance_status",
+        "acceptance_commit_id"
+      ],
+      "description": "References to the exact current PASSED RESULT_VERIFICATION record and COMMITTED ACCEPTANCE record. The runtime must compare task, attempt, candidate, acceptance-spec version and reciprocal lifecycle reference."
+    }
+  }
+}
