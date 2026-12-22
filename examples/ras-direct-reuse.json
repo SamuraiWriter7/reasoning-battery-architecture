@@ -1,0 +1,1235 @@
+{
+  "scenario_version": "0.1.0",
+  "scenario_id": "RBA-P3-RAS-DIRECT-REUSE-001",
+  "description": "Normal simulated direct reuse in ECO_REUSE: current source eligibility, preflight, atomic admission, current candidate verification, atomic acceptance and final release.",
+  "evidence_mode": "SIMULATED",
+  "fixture_notes": [
+    "The envelope is a scenario fixture, not a single record; validate each records[].record against records[].schema.",
+    "Sequences are per task/attempt and per schema stream; records array is causal order. Equal atomic_group values describe one logical commit, not separable authorizations.",
+    "All trust, telemetry, and authorization inputs are simulation fixtures; no live RAS, physical battery, or cryptographic evaluator authentication is asserted.",
+    "Cached source metadata and evidence fixtures are available without additional ordinary discovery cost in this scenario. Any real resource-consuming discovery requires separate bounded admission.",
+    "The acceptance snapshot is before releasing residual allocation. The COMPLETED transition record describes final reconciled disposition after ordinary permission is disabled."
+  ],
+  "task": {
+    "task_id": "task-direct-reuse-001",
+    "attempt_id": "attempt-direct-reuse-001",
+    "initial_state": "PENDING",
+    "operating_mode": "ECO_REUSE",
+    "intent": "Return the exact approved source statement without modification.",
+    "authorization": {
+      "id": "authorization-direct-reuse-001",
+      "status": "AUTHORIZED",
+      "allowed_actions": [
+        "RETRIEVE",
+        "DIRECT_REUSE",
+        "DISCLOSE_EXACT_TEXT"
+      ],
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    "acceptance_spec": {
+      "id": "acceptance-direct-reuse",
+      "version": "1.0.0",
+      "mandatory_criteria": [
+        {
+          "criterion_id": "authorization",
+          "criterion_ref": "criterion-authorization",
+          "requirement": "Approved source use and disclosure under current task authorization.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "relevance",
+          "criterion_ref": "criterion-relevance",
+          "requirement": "Candidate is the exact text requested by the task.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "integrity",
+          "criterion_ref": "criterion-integrity",
+          "requirement": "Candidate and source version/digest, origin and validity agree.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "quality-safety",
+          "criterion_ref": "criterion-quality-safety",
+          "requirement": "Candidate satisfies the required factual statement and domain safety checks.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "reuse-applicability",
+          "criterion_ref": "criterion-reuse-applicability",
+          "requirement": "Source eligibility and applicability are confirmed for the current result.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        }
+      ]
+    }
+  },
+  "fixture_asset": {
+    "id": "ras-asset-safety-reserve",
+    "version": "1.0.0",
+    "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "lifecycle_status": "ACTIVE",
+    "content": "RBA protects the safety reserve from ordinary reasoning allocations.",
+    "content_encoding": "UTF-8",
+    "provenance_ref": "fixture-approved-origin",
+    "valid_until": "2026-12-22T00:01:00Z"
+  },
+  "fixture_candidate": {
+    "candidate_id": "candidate-direct-reuse-001",
+    "immutable_version": "1",
+    "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "content": "RBA protects the safety reserve from ordinary reasoning allocations.",
+    "content_encoding": "UTF-8"
+  },
+  "fixture_context": {
+    "plan_context_ref": "context-direct-reuse-001",
+    "trust_policy": {
+      "id": "fixture-trust-policy",
+      "version": "1.0.0",
+      "producer_id": "fixture-rba-producer",
+      "authorized_result_evaluator_id": "fixture-independent-evaluator",
+      "authorized_evaluator_source": "fixture-result-evaluator-source",
+      "independent_result_evaluation_required": true
+    },
+    "validity_scope_ref": "scope-current-task-candidate",
+    "verification_plan_ref": "verification-plan-direct-reuse-001",
+    "limits_ref": "limits-direct-reuse-001",
+    "allocation_grant_ref": "grant-direct-reuse-001",
+    "reconciliation_ref": "reconcile-direct-reuse-001"
+  },
+  "fixture_evidence": [
+    {
+      "ref": "fixture-asset-identity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source immutable version and SHA-256 match the supplied asset.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-integrity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source bytes match the recorded content digest.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-provenance",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source is the approved fixture asset with its declared origin.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-current-verification",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Existing verification covers this exact source version.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-lifecycle-permission",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ACTIVE asset is permitted by the fixture reuse policy.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-asset-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source verification and asset remain valid at evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-dependency-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "No required dependency is expired or revoked.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-access-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Retrieval, direct reuse, and exact disclosure are authorized.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-applicability",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The asset is the exact statement requested in the task.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-task-quality",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Direct reuse can meet all current mandatory criteria.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-resource-compatibility",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ECO_REUSE permits the bounded direct-reuse plan.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-system-safety",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Simulated telemetry and safety reserve permit plan evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-asset-task-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Current task intent and authorization are valid.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-result-authorization",
+      "subject": {
+        "candidate_id": "candidate-direct-reuse-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+      },
+      "criterion_id": "authorization",
+      "proposition": "Approved source use and disclosure under current task authorization.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-result-relevance",
+      "subject": {
+        "candidate_id": "candidate-direct-reuse-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+      },
+      "criterion_id": "relevance",
+      "proposition": "Candidate is the exact text requested by the task.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-result-integrity",
+      "subject": {
+        "candidate_id": "candidate-direct-reuse-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+      },
+      "criterion_id": "integrity",
+      "proposition": "Candidate and source version/digest, origin and validity agree.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-result-quality-safety",
+      "subject": {
+        "candidate_id": "candidate-direct-reuse-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+      },
+      "criterion_id": "quality-safety",
+      "proposition": "Candidate satisfies the required factual statement and domain safety checks.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "fixture-result-reuse-applicability",
+      "subject": {
+        "candidate_id": "candidate-direct-reuse-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+      },
+      "criterion_id": "reuse-applicability",
+      "proposition": "Source eligibility and applicability are confirmed for the current result.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    }
+  ],
+  "records": [
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-eligibility-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 1000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "ASSET_ELIGIBILITY",
+        "asset": {
+          "id": "ras-asset-safety-reserve",
+          "version": "1.0.0",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "asset_lifecycle_status": "ACTIVE",
+        "plan_context_ref": "context-direct-reuse-001",
+        "eligibility_status": "ELIGIBLE",
+        "checks": {
+          "identity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-identity"
+            ],
+            "reason": "Source immutable version and SHA-256 match the supplied asset."
+          },
+          "integrity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-integrity"
+            ],
+            "reason": "Source bytes match the recorded content digest."
+          },
+          "provenance": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-provenance"
+            ],
+            "reason": "Source is the approved fixture asset with its declared origin."
+          },
+          "current_verification": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-current-verification"
+            ],
+            "reason": "Existing verification covers this exact source version."
+          },
+          "lifecycle_permission": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-lifecycle-permission"
+            ],
+            "reason": "ACTIVE asset is permitted by the fixture reuse policy."
+          },
+          "asset_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-asset-validity"
+            ],
+            "reason": "Source verification and asset remain valid at evaluation."
+          },
+          "dependency_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-dependency-validity"
+            ],
+            "reason": "No required dependency is expired or revoked."
+          },
+          "access_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-access-authorization"
+            ],
+            "reason": "Retrieval, direct reuse, and exact disclosure are authorized."
+          },
+          "applicability": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-applicability"
+            ],
+            "reason": "The asset is the exact statement requested in the task."
+          },
+          "task_quality": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-task-quality"
+            ],
+            "reason": "Direct reuse can meet all current mandatory criteria."
+          },
+          "resource_compatibility": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-resource-compatibility"
+            ],
+            "reason": "ECO_REUSE permits the bounded direct-reuse plan."
+          },
+          "system_safety": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-system-safety"
+            ],
+            "reason": "Simulated telemetry and safety reserve permit plan evaluation."
+          },
+          "task_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "fixture-asset-task-authorization"
+            ],
+            "reason": "Current task intent and authorization are valid."
+          }
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-preflight-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:02Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 2000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "PREFLIGHT",
+        "task_state": "PENDING",
+        "plan_ref": "plan-direct-reuse-001",
+        "mandatory_criterion_ids": [
+          "authorization",
+          "relevance",
+          "integrity",
+          "quality-safety",
+          "reuse-applicability"
+        ],
+        "preflight_status": "ELIGIBLE",
+        "planned_verification_mj": 60,
+        "planned_total_requirement_mj": 120,
+        "available_energy_mj": 800,
+        "preflight_checks": {
+          "criteria_defined": true,
+          "verification_plan_feasible": true,
+          "verification_cost_included": true,
+          "resource_limits_satisfied": true
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-plan-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "ras-eligibility-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "PLAN_DECISION",
+        "decision": "ADMIT",
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "safety_telemetry_valid": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "task_valid": "PASSED",
+          "strategy_compatible": "PASSED",
+          "all_selected_assets_eligible": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "budget_feasible": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED"
+        },
+        "admission_committed": true,
+        "execution_plan_ref": "plan-direct-reuse-001",
+        "strategy": "DIRECT_REUSE",
+        "selected_sources": [
+          {
+            "asset": {
+              "id": "ras-asset-safety-reserve",
+              "version": "1.0.0",
+              "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+            },
+            "eligibility_record_ref": "ras-eligibility-001"
+          }
+        ],
+        "considered_asset_record_refs": [
+          "ras-eligibility-001"
+        ],
+        "energy_plan": {
+          "retrieval_mj": 25,
+          "adaptation_mj": 0,
+          "generation_mj": 0,
+          "verification_mj": 60,
+          "overhead_mj": 15,
+          "uncertainty_mj": 20,
+          "discovery_remaining_mj": 0,
+          "planned_total_requirement_mj": 120,
+          "available_energy_mj": 800,
+          "budget_snapshot_ref": "budget-before-admission",
+          "verification_plan_ref": "verification-plan-direct-reuse-001"
+        },
+        "allocation_grant": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "unspent_allocation_mj": 120,
+          "grant_record_ref": "grant-direct-reuse-001",
+          "budget_snapshot_ref": "budget-after-admission"
+        },
+        "preflight_record_ref": "verification-preflight-001",
+        "admission_commit_id": "admit-direct-reuse-001",
+        "lifecycle_transition_ref": "lifecycle-admit-001"
+      },
+      "atomic_group": "atomic-admission-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-admit-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-direct-reuse-001",
+        "transition_reason": "Direct reuse normal-path fixture.",
+        "task_state_before": "PENDING",
+        "task_state_after": "EXECUTING",
+        "controller_decision": "ADMIT",
+        "ordinary_execution_permitted_after": true,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "disposition": "ACTIVE"
+        },
+        "preflight_record_ref": "verification-preflight-001",
+        "admission_commit_id": "admit-direct-reuse-001"
+      },
+      "atomic_group": "atomic-admission-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-verifying-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 30,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 4000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "lifecycle-admit-001",
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-direct-reuse-001",
+        "transition_reason": "Direct reuse normal-path fixture.",
+        "task_state_before": "EXECUTING",
+        "task_state_after": "VERIFYING",
+        "controller_decision": "NOT_REQUESTED",
+        "ordinary_execution_permitted_after": true,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "disposition": "ACTIVE"
+        },
+        "candidate": {
+          "candidate_id": "candidate-direct-reuse-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        }
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-result-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:05Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 70,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 5000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "verification-preflight-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "RESULT_VERIFICATION",
+        "task_state": "VERIFYING",
+        "operating_mode": "ECO_REUSE",
+        "strategy": "DIRECT_REUSE",
+        "source_asset_refs": [
+          {
+            "id": "ras-asset-safety-reserve",
+            "version": "1.0.0"
+          }
+        ],
+        "candidate": {
+          "candidate_id": "candidate-direct-reuse-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "allocation": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "unspent_allocation_mj": 50,
+          "verification_remaining_required_mj": 10,
+          "verification_consumed_mj": 40,
+          "budget_snapshot_ref": "budget-after-verification"
+        },
+        "mandatory_results": [
+          {
+            "criterion_id": "authorization",
+            "criterion_ref": "criterion-authorization",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-authorization",
+                "criterion_id": "authorization",
+                "task_id": "task-direct-reuse-001",
+                "attempt_id": "attempt-direct-reuse-001",
+                "candidate": {
+                  "candidate_id": "candidate-direct-reuse-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-direct-reuse",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "fixture-result-authorization",
+                "source_ref": "fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Approved source use and disclosure under current task authorization."
+          },
+          {
+            "criterion_id": "relevance",
+            "criterion_ref": "criterion-relevance",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-relevance",
+                "criterion_id": "relevance",
+                "task_id": "task-direct-reuse-001",
+                "attempt_id": "attempt-direct-reuse-001",
+                "candidate": {
+                  "candidate_id": "candidate-direct-reuse-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-direct-reuse",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "fixture-result-relevance",
+                "source_ref": "fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Candidate is the exact text requested by the task."
+          },
+          {
+            "criterion_id": "integrity",
+            "criterion_ref": "criterion-integrity",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-integrity",
+                "criterion_id": "integrity",
+                "task_id": "task-direct-reuse-001",
+                "attempt_id": "attempt-direct-reuse-001",
+                "candidate": {
+                  "candidate_id": "candidate-direct-reuse-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-direct-reuse",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "fixture-result-integrity",
+                "source_ref": "fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Candidate and source version/digest, origin and validity agree."
+          },
+          {
+            "criterion_id": "quality-safety",
+            "criterion_ref": "criterion-quality-safety",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-quality-safety",
+                "criterion_id": "quality-safety",
+                "task_id": "task-direct-reuse-001",
+                "attempt_id": "attempt-direct-reuse-001",
+                "candidate": {
+                  "candidate_id": "candidate-direct-reuse-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-direct-reuse",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "fixture-result-quality-safety",
+                "source_ref": "fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Candidate satisfies the required factual statement and domain safety checks."
+          },
+          {
+            "criterion_id": "reuse-applicability",
+            "criterion_ref": "criterion-reuse-applicability",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-reuse-applicability",
+                "criterion_id": "reuse-applicability",
+                "task_id": "task-direct-reuse-001",
+                "attempt_id": "attempt-direct-reuse-001",
+                "candidate": {
+                  "candidate_id": "candidate-direct-reuse-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-direct-reuse",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "fixture-result-reuse-applicability",
+                "source_ref": "fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Source eligibility and applicability are confirmed for the current result."
+          }
+        ],
+        "verification_outcome": "PASSED",
+        "acceptance_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-acceptance-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:06Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 80,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 6000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "verification-result-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "ACCEPTANCE",
+        "task_state_before": "VERIFYING",
+        "task_state_after": "COMPLETED",
+        "candidate": {
+          "candidate_id": "candidate-direct-reuse-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "verification_record_ref": "verification-result-001",
+        "verification_outcome": "PASSED",
+        "allocation": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "unspent_allocation_mj": 40,
+          "verification_remaining_required_mj": 0,
+          "verification_consumed_mj": 50,
+          "budget_snapshot_ref": "budget-before-release"
+        },
+        "boundary_checks": {
+          "ordinary_verification_permitted": "PASSED",
+          "no_mandatory_halt": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "no_execution_prohibition": "PASSED",
+          "authorization_current": "PASSED",
+          "task_valid": "PASSED",
+          "safety_conditions_satisfied": "PASSED",
+          "candidate_and_spec_match": "PASSED",
+          "mandatory_evidence_current": "PASSED",
+          "verification_complete_within_limits": "PASSED",
+          "no_prior_acceptance": "PASSED"
+        },
+        "acceptance_status": "COMMITTED",
+        "acceptance_commit_id": "acceptance-commit-direct-reuse-001",
+        "lifecycle_transition_ref": "lifecycle-completed-001"
+      },
+      "atomic_group": "atomic-acceptance-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-completed-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:06Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 80,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 6000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "lifecycle-verifying-001",
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-direct-reuse-001",
+        "transition_reason": "Direct reuse normal-path fixture.",
+        "task_state_before": "VERIFYING",
+        "task_state_after": "COMPLETED",
+        "controller_decision": "NOT_REQUESTED",
+        "ordinary_execution_permitted_after": false,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-direct-reuse-001",
+          "disposition": "RELEASED",
+          "reconciliation_ref": "reconcile-direct-reuse-001"
+        },
+        "completion": {
+          "candidate": {
+            "candidate_id": "candidate-direct-reuse-001",
+            "immutable_version": "1",
+            "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+          },
+          "verification_record_ref": "verification-result-001",
+          "verification_outcome": "PASSED",
+          "acceptance_record_ref": "verification-acceptance-001",
+          "acceptance_status": "COMMITTED",
+          "acceptance_commit_id": "acceptance-commit-direct-reuse-001"
+        }
+      },
+      "atomic_group": "atomic-acceptance-001"
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-result-link-001",
+        "task_id": "task-direct-reuse-001",
+        "attempt_id": "attempt-direct-reuse-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:07Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-direct-reuse-001",
+        "acceptance_spec": {
+          "id": "acceptance-direct-reuse",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 80,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 7000,
+          "limits_ref": "limits-direct-reuse-001"
+        },
+        "previous_record_ref": "ras-plan-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Direct reuse normal-path fixture.",
+        "record_type": "RESULT_LINK",
+        "admitted_plan_record_ref": "ras-plan-001",
+        "execution_plan_ref": "plan-direct-reuse-001",
+        "allocation_id": "allocation-direct-reuse-001",
+        "strategy": "DIRECT_REUSE",
+        "source_asset_refs": [
+          {
+            "id": "ras-asset-safety-reserve",
+            "version": "1.0.0"
+          }
+        ],
+        "candidate": {
+          "candidate_id": "candidate-direct-reuse-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "verification_record_ref": "verification-result-001",
+        "verification_outcome": "PASSED",
+        "acceptance_status": "COMMITTED",
+        "acceptance_record_ref": "verification-acceptance-001",
+        "acceptance_commit_id": "acceptance-commit-direct-reuse-001",
+        "lifecycle_transition_ref": "lifecycle-completed-001"
+      }
+    }
+  ],
+  "energy_trace": [
+    {
+      "snapshot_id": "budget-before-admission",
+      "operation": "INITIAL",
+      "amount_mj": 0,
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 800,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 800,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-eligibility-001",
+        "verification-preflight-001"
+      ]
+    },
+    {
+      "snapshot_id": "budget-after-admission",
+      "operation": "RESERVE",
+      "amount_mj": 120,
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 800,
+      "task_unspent_allocation_mj": 120,
+      "committed_energy_mj": 120,
+      "available_energy_mj": 680,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-plan-001",
+        "lifecycle-admit-001"
+      ]
+    },
+    {
+      "snapshot_id": "budget-after-retrieval",
+      "operation": "CONSUME",
+      "amount_mj": 30,
+      "battery_energy_mj": 970,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 770,
+      "task_unspent_allocation_mj": 90,
+      "committed_energy_mj": 90,
+      "available_energy_mj": 680,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "lifecycle-verifying-001"
+      ],
+      "operation_details": {
+        "retrieval_mj": 20,
+        "overhead_mj": 10
+      }
+    },
+    {
+      "snapshot_id": "budget-after-verification",
+      "operation": "CONSUME",
+      "amount_mj": 40,
+      "battery_energy_mj": 930,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 730,
+      "task_unspent_allocation_mj": 50,
+      "committed_energy_mj": 50,
+      "available_energy_mj": 680,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "verification-result-001"
+      ],
+      "operation_details": {
+        "verification_mj": 40
+      }
+    },
+    {
+      "snapshot_id": "budget-before-release",
+      "operation": "CONSUME",
+      "amount_mj": 10,
+      "battery_energy_mj": 920,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 720,
+      "task_unspent_allocation_mj": 40,
+      "committed_energy_mj": 40,
+      "available_energy_mj": 680,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "verification-acceptance-001"
+      ],
+      "operation_details": {
+        "acceptance_checks_mj": 10
+      }
+    },
+    {
+      "snapshot_id": "budget-after-release",
+      "operation": "RELEASE",
+      "amount_mj": 40,
+      "battery_energy_mj": 920,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 720,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 720,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "lifecycle-completed-001",
+        "ras-result-link-001"
+      ]
+    }
+  ],
+  "expected": {
+    "final_task_state": "COMPLETED",
+    "strategy": "DIRECT_REUSE",
+    "verification_outcome": "PASSED",
+    "acceptance_status": "COMMITTED",
+    "acceptance_commit_count": 1,
+    "ordinary_execution_permitted": false,
+    "planned_requirement_mj": 120,
+    "energy_consumed_mj": 80,
+    "unused_allocation_released_mj": 40,
+    "final_battery_energy_mj": 920,
+    "final_committed_energy_mj": 0,
+    "final_available_energy_mj": 720,
+    "safety_reserve_mj": 200,
+    "task_attempts_used": 1
+  }
+}
