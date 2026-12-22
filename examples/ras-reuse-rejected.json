@@ -1,0 +1,587 @@
+{
+  "scenario_version": "0.1.0",
+  "scenario_id": "RBA-P3-RAS-REUSE-REJECTED-001",
+  "description": "Negative simulated scenario: an ACTIVE source has expired historical verification and revoked asset-specific use authorization. The sole requested asset is rejected. No admissible alternative or future readmission is authorized, so only the task is ABORTED; no system-wide halt or ordinary allocation occurs.",
+  "evidence_mode": "SIMULATED",
+  "fixture_notes": [
+    "The envelope is a scenario fixture, not a single record; validate each records[].record against records[].schema.",
+    "Sequences are per task/attempt and per schema stream; records array is causal order. No admission or acceptance commit takes place.",
+    "All trust, telemetry, and authorization inputs are simulation fixtures; no live RAS, physical battery, or cryptographic evaluator authentication is asserted.",
+    "Cached metadata and status observations are supplied as test inputs without ordinary resource-consuming discovery. The expired historical evidence itself is not treated as current passing evidence.",
+    "Task authorization and asset-specific authorization are separate. The task remains authorized as a request, but the requested source is not authorized for reuse in this fixture and no compliant alternative or resumption is permitted.",
+    "The preflight energy values are a hypothetical proposed estimate, not a reservation. The failure is evidence and asset authorization, not energy shortage.",
+    "The synthetic asset content in this test fixture does not represent a runtime retrieval, adaptation, disclosure, or accepted candidate. The sole budget snapshot remains unchanged."
+  ],
+  "task": {
+    "task_id": "task-reuse-rejected-001",
+    "attempt_id": "attempt-reuse-rejected-001",
+    "initial_state": "PENDING",
+    "operating_mode": "ECO_REUSE",
+    "intent": "Return only the exact approved RAS source version if current verification and asset-specific reuse authorization permit it; do not use substitutes, perform new reasoning, or schedule later retries.",
+    "authorization": {
+      "id": "authorization-reuse-rejected-001",
+      "status": "AUTHORIZED",
+      "allowed_actions": [
+        "REQUEST_ELIGIBILITY_CHECK",
+        "RETRIEVE_IF_ELIGIBLE",
+        "DIRECT_REUSE_IF_ELIGIBLE",
+        "DISCLOSE_IF_ELIGIBLE"
+      ],
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    "acceptance_spec": {
+      "id": "acceptance-reuse-rejected",
+      "version": "1.0.0",
+      "mandatory_criteria": [
+        {
+          "criterion_id": "authorization",
+          "criterion_ref": "criterion-authorization",
+          "requirement": "Approved source use and disclosure under current task authorization.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "relevance",
+          "criterion_ref": "criterion-relevance",
+          "requirement": "Candidate is the exact text requested by the task.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "integrity",
+          "criterion_ref": "criterion-integrity",
+          "requirement": "Candidate and source version/digest, origin and validity agree.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "quality-safety",
+          "criterion_ref": "criterion-quality-safety",
+          "requirement": "Candidate satisfies the required factual statement and domain safety checks.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "reuse-applicability",
+          "criterion_ref": "criterion-reuse-applicability",
+          "requirement": "Source eligibility and applicability are confirmed for the current result.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        }
+      ]
+    },
+    "alternatives_permitted": false,
+    "future_readmission_permitted": false
+  },
+  "fixture_asset": {
+    "id": "ras-asset-safety-reserve",
+    "version": "1.0.0",
+    "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "lifecycle_status": "ACTIVE",
+    "content": "RBA protects the safety reserve from ordinary reasoning allocations.",
+    "content_encoding": "UTF-8",
+    "provenance_ref": "fixture-approved-origin",
+    "valid_until": "2026-12-22T00:01:00Z",
+    "prior_source_verification": {
+      "evidence_ref": "historical-verification-rejected-001",
+      "asset_ref": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "historical_outcome": "PASSED",
+      "verified_at": "2026-12-21T00:00:00Z",
+      "expires_at": "2026-12-21T23:59:59Z",
+      "current_status": "EXPIRED"
+    },
+    "reuse_authorization": {
+      "authorization_ref": "asset-reuse-auth-rejected-001",
+      "asset_ref": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "previous_status": "AUTHORIZED",
+      "current_status": "REVOKED",
+      "revoked_at": "2026-12-22T00:00:00Z",
+      "scope": [
+        "RETRIEVE",
+        "DIRECT_REUSE",
+        "DISCLOSE_EXACT_TEXT"
+      ]
+    }
+  },
+  "fixture_context": {
+    "plan_context_ref": "context-reuse-rejected-001",
+    "trust_policy": {
+      "id": "fixture-trust-policy",
+      "version": "1.0.0",
+      "producer_id": "fixture-rba-producer",
+      "authorized_result_evaluator_id": "fixture-independent-evaluator",
+      "authorized_evaluator_source": "rejected-fixture-result-evaluator-source",
+      "independent_result_evaluation_required": true
+    },
+    "verification_plan_ref": "verification-plan-reuse-rejected-001",
+    "limits_ref": "limits-reuse-rejected-001",
+    "source_assessment_scope": "cached-asset-metadata-only",
+    "fallback_policy": "NO_ALTERNATIVE_NO_READMISSION"
+  },
+  "fixture_evidence": [
+    {
+      "ref": "rejected-fixture-asset-identity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source immutable version and SHA-256 match the supplied asset.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-integrity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source bytes match the recorded content digest.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-provenance",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source is the approved fixture asset with its declared origin.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-current-verification",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Fresh status observation confirms the historical PASSED source verification expired before current evaluation.",
+      "outcome": "FAILED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "observed_at": "2026-12-22T00:00:01Z",
+      "observed_subject_ref": "historical-verification-rejected-001"
+    },
+    {
+      "ref": "rejected-fixture-asset-lifecycle-permission",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ACTIVE lifecycle state allows consideration but cannot override expired verification or revoked authorization.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-asset-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The asset itself remains ACTIVE and has not expired; the separate historical verification evidence has expired.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-dependency-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "No required dependency is expired or revoked.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-access-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Fresh revocation observation confirms asset-specific retrieval, direct reuse, and disclosure permission is revoked.",
+      "outcome": "FAILED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "observed_at": "2026-12-22T00:00:01Z",
+      "observed_subject_ref": "asset-reuse-auth-rejected-001"
+    },
+    {
+      "ref": "rejected-fixture-asset-applicability",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The source metadata identifies the requested statement; applicability alone cannot authorize its use.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-resource-compatibility",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The requested strategy would be compatible with ECO_REUSE if independently eligible and admitted.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-system-safety",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Simulated telemetry and safety reserve permit plan evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "rejected-fixture-asset-task-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Authorization to request an eligibility assessment is current; it does not grant source-specific retrieval or disclosure.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    }
+  ],
+  "records": [
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-eligibility-rejected-001",
+        "task_id": "task-reuse-rejected-001",
+        "attempt_id": "attempt-reuse-rejected-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-reuse-rejected-001",
+        "acceptance_spec": {
+          "id": "acceptance-reuse-rejected",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 1000,
+          "limits_ref": "limits-reuse-rejected-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Source remains ACTIVE, but historical verification is expired and the asset-specific access/reuse/disclosure authorization is revoked. Reject this source.",
+        "record_type": "ASSET_ELIGIBILITY",
+        "asset": {
+          "id": "ras-asset-safety-reserve",
+          "version": "1.0.0",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "asset_lifecycle_status": "ACTIVE",
+        "plan_context_ref": "context-reuse-rejected-001",
+        "eligibility_status": "REJECTED",
+        "checks": {
+          "identity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-identity"
+            ],
+            "reason": "Source immutable version and SHA-256 match the supplied asset."
+          },
+          "integrity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-integrity"
+            ],
+            "reason": "Source bytes match the recorded content digest."
+          },
+          "provenance": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-provenance"
+            ],
+            "reason": "Source is the approved fixture asset with its declared origin."
+          },
+          "current_verification": {
+            "outcome": "FAILED",
+            "evidence_refs": [
+              "rejected-fixture-asset-current-verification"
+            ],
+            "reason": "Fresh status observation confirms the historical PASSED source verification expired before current evaluation."
+          },
+          "lifecycle_permission": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-lifecycle-permission"
+            ],
+            "reason": "ACTIVE lifecycle state allows consideration but cannot override expired verification or revoked authorization."
+          },
+          "asset_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-asset-validity"
+            ],
+            "reason": "The asset itself remains ACTIVE and has not expired; the separate historical verification evidence has expired."
+          },
+          "dependency_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-dependency-validity"
+            ],
+            "reason": "No required dependency is expired or revoked."
+          },
+          "access_authorization": {
+            "outcome": "FAILED",
+            "evidence_refs": [
+              "rejected-fixture-asset-access-authorization"
+            ],
+            "reason": "Fresh revocation observation confirms asset-specific retrieval, direct reuse, and disclosure permission is revoked."
+          },
+          "applicability": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-applicability"
+            ],
+            "reason": "The source metadata identifies the requested statement; applicability alone cannot authorize its use."
+          },
+          "task_quality": {
+            "outcome": "UNKNOWN",
+            "evidence_refs": [],
+            "reason": "No admissible source plan remains, so actual result quality is not evaluated."
+          },
+          "resource_compatibility": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-resource-compatibility"
+            ],
+            "reason": "The requested strategy would be compatible with ECO_REUSE if independently eligible and admitted."
+          },
+          "system_safety": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-system-safety"
+            ],
+            "reason": "Simulated telemetry and safety reserve permit plan evaluation."
+          },
+          "task_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "rejected-fixture-asset-task-authorization"
+            ],
+            "reason": "Authorization to request an eligibility assessment is current; it does not grant source-specific retrieval or disclosure."
+          }
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-preflight-rejected-001",
+        "task_id": "task-reuse-rejected-001",
+        "attempt_id": "attempt-reuse-rejected-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:02Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-reuse-rejected-001",
+        "acceptance_spec": {
+          "id": "acceptance-reuse-rejected",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 2000,
+          "limits_ref": "limits-reuse-rejected-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Preflight BLOCKED: current mandatory verification cannot be completed with the rejected sole source. Estimated resources would fit, but quality and authorization cannot be waived.",
+        "record_type": "PREFLIGHT",
+        "task_state": "PENDING",
+        "plan_ref": "plan-reuse-rejected-001",
+        "mandatory_criterion_ids": [
+          "authorization",
+          "relevance",
+          "integrity",
+          "quality-safety",
+          "reuse-applicability"
+        ],
+        "preflight_status": "BLOCKED",
+        "planned_verification_mj": 60,
+        "planned_total_requirement_mj": 120,
+        "available_energy_mj": 800,
+        "preflight_checks": {
+          "criteria_defined": true,
+          "verification_plan_feasible": false,
+          "verification_cost_included": true,
+          "resource_limits_satisfied": true
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-plan-rejected-001",
+        "task_id": "task-reuse-rejected-001",
+        "attempt_id": "attempt-reuse-rejected-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-reuse-rejected-001",
+        "acceptance_spec": {
+          "id": "acceptance-reuse-rejected",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-reuse-rejected-001"
+        },
+        "previous_record_ref": "ras-eligibility-rejected-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Only the requested source was considered and rejected. No compliant alternative or authorized future readmission exists; abort the task without a system-wide halt.",
+        "record_type": "PLAN_DECISION",
+        "decision": "ABORT",
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "safety_telemetry_valid": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "task_valid": "PASSED",
+          "strategy_compatible": "PASSED",
+          "all_selected_assets_eligible": "FAILED",
+          "verification_plan_valid": "FAILED",
+          "budget_feasible": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED"
+        },
+        "admission_committed": false,
+        "execution_plan_ref": "plan-reuse-rejected-001",
+        "considered_asset_record_refs": [
+          "ras-eligibility-rejected-001"
+        ],
+        "preflight_record_ref": "verification-preflight-rejected-001",
+        "lifecycle_transition_ref": "lifecycle-aborted-rejected-001"
+      }
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-aborted-rejected-001",
+        "task_id": "task-reuse-rejected-001",
+        "attempt_id": "attempt-reuse-rejected-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-reuse-rejected-001",
+        "acceptance_spec": {
+          "id": "acceptance-reuse-rejected",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 4000,
+          "limits_ref": "limits-reuse-rejected-001"
+        },
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-reuse-rejected-001",
+        "transition_reason": "No permitted execution or resumption remains after source-specific eligibility rejection.",
+        "task_state_before": "PENDING",
+        "task_state_after": "ABORTED",
+        "controller_decision": "ABORT",
+        "ordinary_execution_permitted_after": false,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "UNKNOWN",
+          "verification_plan_valid": "FAILED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "preflight_record_ref": "verification-preflight-rejected-001"
+      }
+    }
+  ],
+  "energy_trace": [
+    {
+      "snapshot_id": "rejected-budget-before-admission",
+      "operation": "INITIAL",
+      "amount_mj": 0,
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 800,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 800,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-eligibility-rejected-001",
+        "verification-preflight-rejected-001",
+        "ras-plan-rejected-001",
+        "lifecycle-aborted-rejected-001"
+      ]
+    }
+  ],
+  "expected": {
+    "final_task_state": "ABORTED",
+    "asset_eligibility_status": "REJECTED",
+    "source_lifecycle_status": "ACTIVE",
+    "preflight_status": "BLOCKED",
+    "controller_decision": "ABORT",
+    "strategy": null,
+    "verification_outcome": "NOT_STARTED",
+    "acceptance_status": "NOT_COMMITTED",
+    "admission_commit_count": 0,
+    "acceptance_commit_count": 0,
+    "allocation_grant_count": 0,
+    "candidate_created": false,
+    "ordinary_execution_permitted": false,
+    "system_halt_required": false,
+    "operating_mode": "ECO_REUSE",
+    "planned_requirement_mj": 120,
+    "energy_consumed_mj": 0,
+    "unused_allocation_released_mj": 0,
+    "final_battery_energy_mj": 1000,
+    "final_committed_energy_mj": 0,
+    "final_available_energy_mj": 800,
+    "safety_reserve_mj": 200,
+    "final_budget_snapshot_ref": "rejected-budget-before-admission",
+    "task_attempts_used": 0
+  }
+}
