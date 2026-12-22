@@ -1,0 +1,1626 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RBA RAS Reuse Record v0.1.0",
+  "description": "Phase 3 record contract for specs/ras-reuse-policy.md. Separates source asset eligibility, admitted execution plan decisions, and result verification/acceptance links.",
+  "$comment": "Runtime MUST authenticate evidence, check exact asset version/digest and policy lifecycle permission, revocation, freshness, assumptions, task/attempt/criteria binding, unique and ordered records, strategy and current limits, allocated energy arithmetic, atomic admission, and all references to verification and task lifecycle records. Prior source verification never grants current result acceptance. Phase 3 uses SIMULATED fixtures only. EXTERNAL does not certify live RAS integration.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/common"
+    },
+    {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "asset",
+            "asset_lifecycle_status",
+            "plan_context_ref",
+            "eligibility_status",
+            "checks",
+            "admission_committed"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "ASSET_ELIGIBILITY"
+            },
+            "asset": {
+              "$ref": "#/$defs/assetIdentity"
+            },
+            "asset_lifecycle_status": {
+              "enum": [
+                "DRAFT",
+                "CANDIDATE",
+                "VERIFIED",
+                "ACTIVE",
+                "DEPRECATED",
+                "ARCHIVED",
+                "OBSOLETE",
+                "UNKNOWN"
+              ]
+            },
+            "plan_context_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "eligibility_status": {
+              "enum": [
+                "ELIGIBLE",
+                "REJECTED"
+              ]
+            },
+            "checks": {
+              "$ref": "#/$defs/assetChecks"
+            },
+            "admission_committed": {
+              "const": false
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "eligibility_status"
+                ],
+                "properties": {
+                  "eligibility_status": {
+                    "const": "ELIGIBLE"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "operating_mode": {
+                    "enum": [
+                      "HIGH_POWER",
+                      "NORMAL",
+                      "ECO_REUSE"
+                    ]
+                  },
+                  "asset_lifecycle_status": {
+                    "not": {
+                      "const": "UNKNOWN"
+                    }
+                  },
+                  "checks": {
+                    "properties": {
+                      "identity": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "integrity": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "provenance": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "current_verification": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "lifecycle_permission": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "asset_validity": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "dependency_validity": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "access_authorization": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "applicability": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "task_quality": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "resource_compatibility": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "system_safety": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      },
+                      "task_authorization": {
+                        "properties": {
+                          "outcome": {
+                            "const": "PASSED"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "eligibility_status"
+                ],
+                "properties": {
+                  "eligibility_status": {
+                    "const": "REJECTED"
+                  }
+                }
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "asset_lifecycle_status": {
+                        "const": "UNKNOWN"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "operating_mode": {
+                        "enum": [
+                          "BOOT_CHECK",
+                          "RECOVERY_CHECK",
+                          "SLEEP_HALT"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "checks": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "identity"
+                            ],
+                            "properties": {
+                              "identity": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "integrity"
+                            ],
+                            "properties": {
+                              "integrity": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "provenance"
+                            ],
+                            "properties": {
+                              "provenance": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "current_verification"
+                            ],
+                            "properties": {
+                              "current_verification": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "lifecycle_permission"
+                            ],
+                            "properties": {
+                              "lifecycle_permission": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "asset_validity"
+                            ],
+                            "properties": {
+                              "asset_validity": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "dependency_validity"
+                            ],
+                            "properties": {
+                              "dependency_validity": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "access_authorization"
+                            ],
+                            "properties": {
+                              "access_authorization": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "applicability"
+                            ],
+                            "properties": {
+                              "applicability": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "task_quality"
+                            ],
+                            "properties": {
+                              "task_quality": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "resource_compatibility"
+                            ],
+                            "properties": {
+                              "resource_compatibility": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "system_safety"
+                            ],
+                            "properties": {
+                              "system_safety": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "required": [
+                              "task_authorization"
+                            ],
+                            "properties": {
+                              "task_authorization": {
+                                "required": [
+                                  "outcome"
+                                ],
+                                "properties": {
+                                  "outcome": {
+                                    "enum": [
+                                      "FAILED",
+                                      "UNKNOWN"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "decision",
+            "guards",
+            "admission_committed"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "PLAN_DECISION"
+            },
+            "decision": {
+              "enum": [
+                "ADMIT",
+                "HOLD",
+                "ABORT",
+                "HALT"
+              ]
+            },
+            "guards": {
+              "$ref": "#/$defs/planGuards"
+            },
+            "admission_committed": {
+              "type": "boolean"
+            },
+            "execution_plan_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "strategy": {
+              "enum": [
+                "DIRECT_REUSE",
+                "ADAPTED_REUSE",
+                "LIGHTWEIGHT_REASONING",
+                "NEW_REASONING"
+              ]
+            },
+            "selected_sources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/selectedSource"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "considered_asset_record_refs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/identifier"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "energy_plan": {
+              "$ref": "#/$defs/planEnergy"
+            },
+            "allocation_grant": {
+              "$ref": "#/$defs/allocationGrant"
+            },
+            "preflight_record_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "admission_commit_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "lifecycle_transition_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "halt_event_ref": {
+              "$ref": "#/$defs/identifier"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "const": "ADMIT"
+                  }
+                }
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "required": [
+                      "execution_plan_ref",
+                      "strategy",
+                      "energy_plan",
+                      "allocation_grant",
+                      "preflight_record_ref",
+                      "admission_commit_id",
+                      "lifecycle_transition_ref"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "operating_mode": {
+                        "enum": [
+                          "HIGH_POWER",
+                          "NORMAL",
+                          "ECO_REUSE"
+                        ]
+                      },
+                      "admission_committed": {
+                        "const": true
+                      },
+                      "guards": {
+                        "properties": {
+                          "mandatory_halt": {
+                            "const": "NOT_REQUIRED"
+                          },
+                          "authorization": {
+                            "const": "AUTHORIZED"
+                          },
+                          "safety_telemetry_valid": {
+                            "const": "PASSED"
+                          },
+                          "no_commitment_deficit": {
+                            "const": "PASSED"
+                          },
+                          "task_valid": {
+                            "const": "PASSED"
+                          },
+                          "strategy_compatible": {
+                            "const": "PASSED"
+                          },
+                          "all_selected_assets_eligible": {
+                            "const": "PASSED"
+                          },
+                          "verification_plan_valid": {
+                            "const": "PASSED"
+                          },
+                          "budget_feasible": {
+                            "const": "PASSED"
+                          },
+                          "limits_valid": {
+                            "const": "PASSED"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "HOLD",
+                      "ABORT",
+                      "HALT"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "admission_committed": {
+                        "const": false
+                      }
+                    }
+                  },
+                  {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "admission_commit_id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "allocation_grant"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "const": "HOLD"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "guards": {
+                    "properties": {
+                      "resumption_permitted": {
+                        "const": "PASSED"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "const": "HALT"
+                  }
+                }
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "required": [
+                      "halt_event_ref"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "guards": {
+                        "properties": {
+                          "mandatory_halt": {
+                            "const": "REQUIRED"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "guards"
+                ],
+                "properties": {
+                  "guards": {
+                    "required": [
+                      "mandatory_halt"
+                    ],
+                    "properties": {
+                      "mandatory_halt": {
+                        "const": "REQUIRED"
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "decision": {
+                    "const": "HALT"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "allOf": [
+                  {
+                    "required": [
+                      "guards"
+                    ],
+                    "properties": {
+                      "guards": {
+                        "required": [
+                          "authorization"
+                        ],
+                        "properties": {
+                          "authorization": {
+                            "enum": [
+                              "DENIED",
+                              "REVOKED"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "guards"
+                    ],
+                    "properties": {
+                      "guards": {
+                        "required": [
+                          "mandatory_halt"
+                        ],
+                        "properties": {
+                          "mandatory_halt": {
+                            "enum": [
+                              "NOT_REQUIRED",
+                              "UNKNOWN"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "properties": {
+                  "decision": {
+                    "const": "ABORT"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "allOf": [
+                  {
+                    "required": [
+                      "decision"
+                    ],
+                    "properties": {
+                      "decision": {
+                        "const": "ADMIT"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "strategy"
+                    ],
+                    "properties": {
+                      "strategy": {
+                        "enum": [
+                          "DIRECT_REUSE",
+                          "ADAPTED_REUSE"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "required": [
+                  "selected_sources"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "strategy"
+                ],
+                "properties": {
+                  "strategy": {
+                    "enum": [
+                      "LIGHTWEIGHT_REASONING",
+                      "NEW_REASONING"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "selected_sources"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "strategy"
+                ],
+                "properties": {
+                  "strategy": {
+                    "const": "DIRECT_REUSE"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "energy_plan": {
+                    "properties": {
+                      "adaptation_mj": {
+                        "const": 0
+                      },
+                      "generation_mj": {
+                        "const": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "allOf": [
+                  {
+                    "required": [
+                      "decision"
+                    ],
+                    "properties": {
+                      "decision": {
+                        "const": "ADMIT"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "operating_mode"
+                    ],
+                    "properties": {
+                      "operating_mode": {
+                        "const": "ECO_REUSE"
+                      }
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "properties": {
+                  "strategy": {
+                    "enum": [
+                      "DIRECT_REUSE",
+                      "ADAPTED_REUSE",
+                      "LIGHTWEIGHT_REASONING"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "admitted_plan_record_ref",
+            "execution_plan_ref",
+            "allocation_id",
+            "strategy",
+            "candidate",
+            "verification_record_ref",
+            "verification_outcome",
+            "acceptance_status"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "RESULT_LINK"
+            },
+            "admitted_plan_record_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "execution_plan_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "allocation_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "strategy": {
+              "enum": [
+                "DIRECT_REUSE",
+                "ADAPTED_REUSE",
+                "LIGHTWEIGHT_REASONING",
+                "NEW_REASONING"
+              ]
+            },
+            "source_asset_refs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/versionRef"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "candidate": {
+              "$ref": "#/$defs/candidateBinding"
+            },
+            "verification_record_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "verification_outcome": {
+              "enum": [
+                "NOT_STARTED",
+                "PENDING",
+                "PASSED",
+                "FAILED",
+                "INCONCLUSIVE"
+              ]
+            },
+            "acceptance_status": {
+              "enum": [
+                "NOT_COMMITTED",
+                "COMMITTED"
+              ]
+            },
+            "acceptance_record_ref": {
+              "$ref": "#/$defs/identifier"
+            },
+            "acceptance_commit_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "lifecycle_transition_ref": {
+              "$ref": "#/$defs/identifier"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "strategy"
+                ],
+                "properties": {
+                  "strategy": {
+                    "enum": [
+                      "DIRECT_REUSE",
+                      "ADAPTED_REUSE"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source_asset_refs"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "strategy"
+                ],
+                "properties": {
+                  "strategy": {
+                    "enum": [
+                      "LIGHTWEIGHT_REASONING",
+                      "NEW_REASONING"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "source_asset_refs"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "acceptance_status"
+                ],
+                "properties": {
+                  "acceptance_status": {
+                    "const": "COMMITTED"
+                  }
+                }
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "required": [
+                      "acceptance_record_ref",
+                      "acceptance_commit_id",
+                      "lifecycle_transition_ref"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "verification_outcome": {
+                        "const": "PASSED"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "acceptance_status"
+                ],
+                "properties": {
+                  "acceptance_status": {
+                    "const": "NOT_COMMITTED"
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "acceptance_commit_id"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "Historical cross-reference, not a new acceptance command. A later observation may be recorded after a system halt without rewriting an already committed historical result."
+        }
+      ]
+    }
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^\\S+$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])[Tt]([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?([Zz]|[+-]([01]\\d|2[0-3]):[0-5]\\d)$",
+      "description": "Lexical RFC 3339 constraints; full calendar validity, clock comparisons and freshness require controller validation."
+    },
+    "versionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "candidateBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id"
+      ],
+      "properties": {
+        "candidate_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "immutable_version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "content_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "immutable_version"
+          ]
+        },
+        {
+          "required": [
+            "content_digest"
+          ]
+        }
+      ]
+    },
+    "energy_mj": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_attempts",
+        "attempts_used",
+        "max_energy_mj",
+        "energy_consumed_mj",
+        "max_elapsed_ms",
+        "elapsed_ms",
+        "limits_ref"
+      ],
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attempts_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_energy_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "energy_consumed_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "max_elapsed_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limits_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "description": "Cumulative task limits and consumption, never reset by HOLD or recovery; compare counters and limits in the controller."
+    },
+    "assetIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "content_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "description": "Exact immutable source version; optional SHA-256 digest is supplemental identity only."
+    },
+    "assetCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "reason": {
+          "$ref": "#/$defs/reason"
+        }
+      },
+      "required": [
+        "outcome",
+        "evidence_refs",
+        "reason"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "PASSED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_refs": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "description": "Controller assessment based on policy-authorized evidence. A reference alone does not authenticate its content."
+    },
+    "assetChecks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "integrity": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "provenance": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "current_verification": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "lifecycle_permission": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "asset_validity": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "dependency_validity": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "access_authorization": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "applicability": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "task_quality": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "resource_compatibility": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "system_safety": {
+          "$ref": "#/$defs/assetCheck"
+        },
+        "task_authorization": {
+          "$ref": "#/$defs/assetCheck"
+        }
+      },
+      "required": [
+        "identity",
+        "integrity",
+        "provenance",
+        "current_verification",
+        "lifecycle_permission",
+        "asset_validity",
+        "dependency_validity",
+        "access_authorization",
+        "applicability",
+        "task_quality",
+        "resource_compatibility",
+        "system_safety",
+        "task_authorization"
+      ]
+    },
+    "selectedSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "$ref": "#/$defs/assetIdentity"
+        },
+        "eligibility_record_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "asset",
+        "eligibility_record_ref"
+      ],
+      "description": "Reference to an ELIGIBLE assessment for this same task, attempt, immutable asset version, plan context, and current policy."
+    },
+    "planEnergy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "retrieval_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "adaptation_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "generation_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "verification_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "overhead_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "uncertainty_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "discovery_remaining_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "planned_total_requirement_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "available_energy_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "budget_snapshot_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "verification_plan_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "retrieval_mj",
+        "adaptation_mj",
+        "generation_mj",
+        "verification_mj",
+        "overhead_mj",
+        "uncertainty_mj",
+        "discovery_remaining_mj",
+        "planned_total_requirement_mj",
+        "available_energy_mj",
+        "budget_snapshot_ref",
+        "verification_plan_ref"
+      ],
+      "description": "Conservative unconsumed requirements in integer mJ. Runtime checks component sum, feasibility against available energy, and avoids double-counting prior discovery and uncertainty."
+    },
+    "allocationGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allocation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "unspent_allocation_mj": {
+          "$ref": "#/$defs/energy_mj"
+        },
+        "grant_record_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "budget_snapshot_ref": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "allocation_id",
+        "unspent_allocation_mj",
+        "grant_record_ref",
+        "budget_snapshot_ref"
+      ],
+      "description": "Actual granted or validated existing allocation, not a preflight estimate."
+    },
+    "planGuards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mandatory_halt": {
+          "enum": [
+            "REQUIRED",
+            "NOT_REQUIRED",
+            "UNKNOWN"
+          ]
+        },
+        "authorization": {
+          "enum": [
+            "AUTHORIZED",
+            "DENIED",
+            "REVOKED",
+            "UNKNOWN"
+          ]
+        },
+        "safety_telemetry_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "no_commitment_deficit": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "task_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "strategy_compatible": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "all_selected_assets_eligible": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "verification_plan_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "budget_feasible": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "limits_valid": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "resumption_permitted": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "required": [
+        "mandatory_halt",
+        "authorization",
+        "safety_telemetry_valid",
+        "no_commitment_deficit",
+        "task_valid",
+        "strategy_compatible",
+        "all_selected_assets_eligible",
+        "verification_plan_valid",
+        "budget_feasible",
+        "limits_valid",
+        "resumption_permitted"
+      ],
+      "description": "Current controller guard snapshot. For fallback without RAS sources, all_selected_assets_eligible means no ineligible asset is selected; it does not claim that an unused asset was verified."
+    },
+    "common": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_id",
+        "record_type",
+        "task_id",
+        "attempt_id",
+        "sequence",
+        "recorded_at",
+        "controller_id",
+        "authorization_ref",
+        "acceptance_spec",
+        "trust_policy",
+        "evidence_mode",
+        "operating_mode",
+        "decision_reason",
+        "limits"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "record_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "record_type": {
+          "enum": [
+            "ASSET_ELIGIBILITY",
+            "PLAN_DECISION",
+            "RESULT_LINK"
+          ]
+        },
+        "task_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "previous_record_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "controller_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "authorization_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "acceptance_spec": {
+          "$ref": "#/$defs/versionRef"
+        },
+        "trust_policy": {
+          "$ref": "#/$defs/versionRef"
+        },
+        "evidence_mode": {
+          "enum": [
+            "SIMULATED",
+            "EXTERNAL"
+          ]
+        },
+        "operating_mode": {
+          "enum": [
+            "HIGH_POWER",
+            "NORMAL",
+            "ECO_REUSE",
+            "BOOT_CHECK",
+            "RECOVERY_CHECK",
+            "SLEEP_HALT"
+          ]
+        },
+        "decision_reason": {
+          "$ref": "#/$defs/reason"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    }
+  }
+}
