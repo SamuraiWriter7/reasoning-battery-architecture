@@ -1,0 +1,656 @@
+{
+  "scenario_version": "0.1.0",
+  "scenario_id": "RBA-P3-INSUFFICIENT-ENERGY-HOLD-001",
+  "description": "Negative simulated admission scenario: the ACTIVE source, identity, verification evidence, task authorization, and asset-specific reuse authorization are valid. However, the minimum compliant plan requires 120 mJ including 60 mJ of mandatory verification; only 90 mJ of unallocated ordinary reasoning energy is available. Reject current resource eligibility and place the task in HOLD without admission, execution, allocation, acceptance, or a system-wide halt.",
+  "evidence_mode": "SIMULATED",
+  "fixture_notes": [
+    "The envelope is a scenario fixture, not a single record; validate each records[].record against records[].schema.",
+    "Sequences are per task/attempt and per schema stream; records array is causal order. No admission or acceptance commit occurs.",
+    "All telemetry, authorization, and evidence are simulated fixtures; no live RAS service or physical battery measurements are asserted.",
+    "Cached metadata and status observations are supplied as fixture inputs without ordinary resource-consuming discovery.",
+    "ASSET_ELIGIBILITY includes current resource compatibility. REJECTED refers to the proposed use at this budget snapshot, not a change to the source asset status, validity, historical verification, or reuse authorization.",
+    "The proposed verification plan and mandatory criteria remain valid; current resource guards fail because the complete planned cost exceeds available energy.",
+    "HOLD preserves potential future readmission only. No automatic execution, polling, retry, candidate creation, or allocation is permitted; fresh authorized PENDING admission is required.",
+    "No alternative compliant strategy is available within the fixture's exact-source requirement. Omitting mandatory verification or consuming protected reserve is prohibited.",
+    "The proposed cost is an estimate and not a reservation. The ordinary-energy shortfall is not a commitment deficit. The sole budget snapshot remains unchanged."
+  ],
+  "task": {
+    "task_id": "task-energy-hold-001",
+    "attempt_id": "attempt-energy-hold-001",
+    "initial_state": "PENDING",
+    "operating_mode": "ECO_REUSE",
+    "intent": "Return the exact approved RAS source statement, without adaptation or substitutes, only after complete mandatory verification and valid admission.",
+    "authorization": {
+      "id": "authorization-energy-hold-001",
+      "status": "AUTHORIZED",
+      "allowed_actions": [
+        "REQUEST_ELIGIBILITY_CHECK",
+        "RETRIEVE_IF_ADMITTED",
+        "DIRECT_REUSE_IF_ADMITTED",
+        "DISCLOSE_IF_ACCEPTED",
+        "REQUEST_FUTURE_READMISSION"
+      ],
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    "acceptance_spec": {
+      "id": "acceptance-energy-hold",
+      "version": "1.0.0",
+      "mandatory_criteria": [
+        {
+          "criterion_id": "authorization",
+          "criterion_ref": "criterion-authorization",
+          "requirement": "Approved source use and disclosure under current task authorization.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "relevance",
+          "criterion_ref": "criterion-relevance",
+          "requirement": "Candidate is the exact text requested by the task.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "integrity",
+          "criterion_ref": "criterion-integrity",
+          "requirement": "Candidate and source version/digest, origin and validity agree.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "quality-safety",
+          "criterion_ref": "criterion-quality-safety",
+          "requirement": "Candidate satisfies the required factual statement and domain safety checks.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "reuse-applicability",
+          "criterion_ref": "criterion-reuse-applicability",
+          "requirement": "Source eligibility and applicability are confirmed for the current result.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        }
+      ]
+    },
+    "alternatives_permitted": false,
+    "future_readmission_permitted": true,
+    "automatic_retry_permitted": false
+  },
+  "fixture_asset": {
+    "id": "ras-asset-safety-reserve",
+    "version": "1.0.0",
+    "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "lifecycle_status": "ACTIVE",
+    "content": "RBA protects the safety reserve from ordinary reasoning allocations.",
+    "content_encoding": "UTF-8",
+    "provenance_ref": "fixture-approved-origin",
+    "valid_until": "2026-12-22T00:01:00Z",
+    "prior_source_verification": {
+      "evidence_ref": "current-source-verification-energy-hold-001",
+      "asset_ref": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "historical_outcome": "PASSED",
+      "verified_at": "2026-12-21T23:59:00Z",
+      "expires_at": "2026-12-22T00:01:00Z",
+      "current_status": "VALID"
+    },
+    "reuse_authorization": {
+      "authorization_ref": "asset-auth-energy-hold-001",
+      "asset_ref": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "current_status": "AUTHORIZED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "scope": [
+        "RETRIEVE_IF_ADMITTED",
+        "DIRECT_REUSE_IF_ADMITTED",
+        "DISCLOSE_IF_ACCEPTED"
+      ]
+    }
+  },
+  "fixture_context": {
+    "plan_context_ref": "context-energy-hold-001",
+    "trust_policy": {
+      "id": "fixture-trust-policy",
+      "version": "1.0.0",
+      "producer_id": "fixture-rba-producer",
+      "authorized_result_evaluator_id": "fixture-independent-evaluator",
+      "authorized_evaluator_source": "energy-hold-fixture-result-evaluator-source",
+      "independent_result_evaluation_required": true
+    },
+    "verification_plan_ref": "verification-plan-energy-hold-001",
+    "limits_ref": "limits-energy-hold-001",
+    "source_assessment_scope": "cached-asset-metadata-only",
+    "fallback_policy": "EXACT_SOURCE_ONLY_WITH_FUTURE_READMISSION"
+  },
+  "fixture_evidence": [
+    {
+      "ref": "energy-hold-fixture-asset-identity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source immutable version and SHA-256 match the supplied asset.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-integrity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source bytes match the recorded content digest.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-provenance",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source is the approved fixture asset with its declared origin.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-current-verification",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Existing verification covers this exact source version.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "observed_subject_ref": "current-source-verification-energy-hold-001"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-lifecycle-permission",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ACTIVE asset is permitted by the fixture reuse policy.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-asset-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source verification and asset remain valid at evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-dependency-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "No required dependency is expired or revoked.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-access-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Retrieval, direct reuse, and exact disclosure are authorized.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "observed_subject_ref": "asset-auth-energy-hold-001"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-applicability",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The asset is the exact statement requested in the task.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-task-quality",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Direct reuse can meet all current mandatory criteria.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-resource-compatibility",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ECO_REUSE supports direct reuse in principle, but the complete proposed requirement is 120 mJ and current available ordinary energy is 90 mJ. Current resource compatibility fails.",
+      "outcome": "FAILED",
+      "valid_until": "2026-12-22T00:01:00Z",
+      "observed_at": "2026-12-22T00:00:01Z",
+      "budget_snapshot_ref": "energy-hold-budget-before-admission"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-system-safety",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Simulated telemetry and safety reserve permit plan evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "energy-hold-fixture-asset-task-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Current task intent and authorization are valid.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    }
+  ],
+  "records": [
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-eligibility-energy-hold-001",
+        "task_id": "task-energy-hold-001",
+        "attempt_id": "attempt-energy-hold-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-energy-hold-001",
+        "acceptance_spec": {
+          "id": "acceptance-energy-hold",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 1000,
+          "limits_ref": "limits-energy-hold-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "All intrinsic source and authorization checks pass, but current energy resources cannot support the complete minimum compliant plan. Reject current use eligibility without changing source status.",
+        "record_type": "ASSET_ELIGIBILITY",
+        "asset": {
+          "id": "ras-asset-safety-reserve",
+          "version": "1.0.0",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "asset_lifecycle_status": "ACTIVE",
+        "plan_context_ref": "context-energy-hold-001",
+        "eligibility_status": "REJECTED",
+        "checks": {
+          "identity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-identity"
+            ],
+            "reason": "Source immutable version and SHA-256 match the supplied asset."
+          },
+          "integrity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-integrity"
+            ],
+            "reason": "Source bytes match the recorded content digest."
+          },
+          "provenance": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-provenance"
+            ],
+            "reason": "Source is the approved fixture asset with its declared origin."
+          },
+          "current_verification": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-current-verification"
+            ],
+            "reason": "Existing verification covers this exact source version."
+          },
+          "lifecycle_permission": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-lifecycle-permission"
+            ],
+            "reason": "ACTIVE asset is permitted by the fixture reuse policy."
+          },
+          "asset_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-asset-validity"
+            ],
+            "reason": "Source verification and asset remain valid at evaluation."
+          },
+          "dependency_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-dependency-validity"
+            ],
+            "reason": "No required dependency is expired or revoked."
+          },
+          "access_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-access-authorization"
+            ],
+            "reason": "Retrieval, direct reuse, and exact disclosure are authorized."
+          },
+          "applicability": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-applicability"
+            ],
+            "reason": "The asset is the exact statement requested in the task."
+          },
+          "task_quality": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-task-quality"
+            ],
+            "reason": "Direct reuse can meet all current mandatory criteria."
+          },
+          "resource_compatibility": {
+            "outcome": "FAILED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-resource-compatibility"
+            ],
+            "reason": "ECO_REUSE supports direct reuse in principle, but the complete proposed requirement is 120 mJ and current available ordinary energy is 90 mJ. Current resource compatibility fails."
+          },
+          "system_safety": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-system-safety"
+            ],
+            "reason": "Simulated telemetry and safety reserve permit plan evaluation."
+          },
+          "task_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "energy-hold-fixture-asset-task-authorization"
+            ],
+            "reason": "Current task intent and authorization are valid."
+          }
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-preflight-energy-hold-001",
+        "task_id": "task-energy-hold-001",
+        "attempt_id": "attempt-energy-hold-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:02Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-energy-hold-001",
+        "acceptance_spec": {
+          "id": "acceptance-energy-hold",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 2000,
+          "limits_ref": "limits-energy-hold-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "BLOCKED because complete estimated energy (120 mJ) exceeds available ordinary energy (90 mJ); all mandatory verification criteria and costs are retained.",
+        "record_type": "PREFLIGHT",
+        "task_state": "PENDING",
+        "plan_ref": "plan-energy-hold-001",
+        "mandatory_criterion_ids": [
+          "authorization",
+          "relevance",
+          "integrity",
+          "quality-safety",
+          "reuse-applicability"
+        ],
+        "preflight_status": "BLOCKED",
+        "planned_verification_mj": 60,
+        "planned_total_requirement_mj": 120,
+        "available_energy_mj": 90,
+        "preflight_checks": {
+          "criteria_defined": true,
+          "verification_plan_feasible": true,
+          "verification_cost_included": true,
+          "resource_limits_satisfied": false
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-plan-energy-hold-001",
+        "task_id": "task-energy-hold-001",
+        "attempt_id": "attempt-energy-hold-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-energy-hold-001",
+        "acceptance_spec": {
+          "id": "acceptance-energy-hold",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-energy-hold-001"
+        },
+        "previous_record_ref": "ras-eligibility-energy-hold-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Budget shortfall of 30 mJ blocks the currently proposed direct-reuse plan. No other authorized strategy satisfies the exact-source task; future authorized readmission is permitted.",
+        "record_type": "PLAN_DECISION",
+        "decision": "HOLD",
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "safety_telemetry_valid": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "task_valid": "PASSED",
+          "strategy_compatible": "PASSED",
+          "all_selected_assets_eligible": "FAILED",
+          "verification_plan_valid": "PASSED",
+          "budget_feasible": "FAILED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED"
+        },
+        "admission_committed": false,
+        "execution_plan_ref": "plan-energy-hold-001",
+        "considered_asset_record_refs": [
+          "ras-eligibility-energy-hold-001"
+        ],
+        "energy_plan": {
+          "retrieval_mj": 25,
+          "adaptation_mj": 0,
+          "generation_mj": 0,
+          "verification_mj": 60,
+          "overhead_mj": 15,
+          "uncertainty_mj": 20,
+          "discovery_remaining_mj": 0,
+          "planned_total_requirement_mj": 120,
+          "available_energy_mj": 90,
+          "budget_snapshot_ref": "energy-hold-budget-before-admission",
+          "verification_plan_ref": "verification-plan-energy-hold-001"
+        },
+        "preflight_record_ref": "verification-preflight-energy-hold-001",
+        "lifecycle_transition_ref": "lifecycle-held-energy-001"
+      }
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-held-energy-001",
+        "task_id": "task-energy-hold-001",
+        "attempt_id": "attempt-energy-hold-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-energy-hold-001",
+        "acceptance_spec": {
+          "id": "acceptance-energy-hold",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 120,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 4000,
+          "limits_ref": "limits-energy-hold-001"
+        },
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-energy-hold-001",
+        "transition_reason": "Full ordinary energy allocation unavailable; no permitted cheaper alternative. Suspend task without granting execution or verification.",
+        "task_state_before": "PENDING",
+        "task_state_after": "HOLD",
+        "controller_decision": "HOLD",
+        "ordinary_execution_permitted_after": false,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "UNKNOWN",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "PASSED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "preflight_record_ref": "verification-preflight-energy-hold-001"
+      }
+    }
+  ],
+  "energy_trace": [
+    {
+      "snapshot_id": "energy-hold-budget-before-admission",
+      "operation": "INITIAL",
+      "amount_mj": 0,
+      "battery_energy_mj": 290,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 90,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 90,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-eligibility-energy-hold-001",
+        "verification-preflight-energy-hold-001",
+        "ras-plan-energy-hold-001",
+        "lifecycle-held-energy-001"
+      ]
+    }
+  ],
+  "expected": {
+    "final_task_state": "HOLD",
+    "asset_eligibility_status": "REJECTED",
+    "source_lifecycle_status": "ACTIVE",
+    "source_verification_status": "VALID",
+    "asset_reuse_authorization_status": "AUTHORIZED",
+    "preflight_status": "BLOCKED",
+    "controller_decision": "HOLD",
+    "proposed_strategy": "DIRECT_REUSE",
+    "strategy": null,
+    "verification_outcome": "NOT_STARTED",
+    "acceptance_status": "NOT_COMMITTED",
+    "admission_commit_count": 0,
+    "acceptance_commit_count": 0,
+    "allocation_grant_count": 0,
+    "candidate_created": false,
+    "ordinary_execution_permitted": false,
+    "automatic_retry_permitted": false,
+    "fresh_authorized_readmission_required": true,
+    "system_halt_required": false,
+    "operating_mode": "ECO_REUSE",
+    "planned_requirement_mj": 120,
+    "mandatory_verification_mj": 60,
+    "ordinary_energy_shortfall_mj": 30,
+    "energy_consumed_mj": 0,
+    "unused_allocation_released_mj": 0,
+    "final_battery_energy_mj": 290,
+    "final_committed_energy_mj": 0,
+    "final_available_energy_mj": 90,
+    "final_commitment_deficit_mj": 0,
+    "safety_reserve_mj": 200,
+    "final_budget_snapshot_ref": "energy-hold-budget-before-admission",
+    "task_attempts_used": 0
+  },
+  "proposed_plan_context": {
+    "strategy": "DIRECT_REUSE",
+    "execution_plan_ref": "plan-energy-hold-001",
+    "minimum_complete_requirement_mj": 120,
+    "mandatory_verification_mj": 60,
+    "nonverification_requirement_mj": 60,
+    "available_ordinary_energy_mj": 90,
+    "ordinary_energy_shortfall_mj": 30,
+    "alternative_assessments": [
+      {
+        "strategy": "DIRECT_REUSE",
+        "status": "UNAFFORDABLE",
+        "reason": "The minimum compliant cost includes all mandatory verification and exceeds available ordinary energy."
+      },
+      {
+        "strategy": "ADAPTED_REUSE",
+        "status": "NOT_PERMITTED",
+        "reason": "The task requires the exact immutable source content without modification."
+      },
+      {
+        "strategy": "LIGHTWEIGHT_REASONING",
+        "status": "NOT_PERMITTED",
+        "reason": "A newly generated substitute cannot satisfy this exact-source request."
+      },
+      {
+        "strategy": "NEW_REASONING",
+        "status": "NOT_PERMITTED",
+        "reason": "A newly generated substitute cannot satisfy this exact-source request."
+      }
+    ],
+    "verification_omission_permitted": false,
+    "safety_reserve_use_permitted": false
+  }
+}
