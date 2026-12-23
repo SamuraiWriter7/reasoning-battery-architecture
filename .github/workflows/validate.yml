@@ -1,4 +1,4 @@
-name: RBA Phase 2 Validation
+name: RBA Phase 1-3 Validation
 
 on:
   push:
@@ -90,3 +90,74 @@ jobs:
           echo "[PASS] At least 123 unit tests passed."
           echo "[PASS] Hysteresis, emergency halt, and safe recovery checks passed."
           echo "Scope: logical reference controller only."
+
+  phase3:
+    name: RBA Phase 3 checks
+    needs: phase2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install validation dependency
+        run: |
+          set -euo pipefail
+          python -m pip install "jsonschema==4.26.0"
+          python -m pip check
+
+      - name: Check required Phase 3 files
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "specs/ras-reuse-policy.md"
+            "specs/task-lifecycle-protocol.md"
+            "specs/verification-gate.md"
+            "schemas/verification-record.schema.json"
+            "schemas/task-lifecycle-record.schema.json"
+            "schemas/ras-reuse-record.schema.json"
+            "examples/ras-direct-reuse.json"
+            "examples/ras-adapted-reuse.json"
+            "examples/ras-reuse-rejected.json"
+            "examples/insufficient-energy-hold.json"
+            "examples/verification-failed.json"
+            "examples/emergency-interruption.json"
+            "scripts/validate_phase3.py"
+          )
+
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" || ! -s "$file" ]]; then
+              echo "[FAIL] Required Phase 3 file missing or empty: $file" >&2
+              exit 1
+            fi
+            echo "[PASS] File: $file"
+          done
+
+      - name: Check Phase 3 Python syntax
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/validate_phase3.py
+
+      - name: Run Phase 3 integration and negative tests
+        run: |
+          set -euo pipefail
+          python scripts/validate_phase3.py
+
+      - name: Report Phase 3 success
+        run: |
+          echo "[PASS] RBA Phase 3 validation completed."
+          echo "Scope: logical simulation fixtures only."
+          echo "No physical safety or live RAS certification is asserted."
