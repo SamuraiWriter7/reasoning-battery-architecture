@@ -1,0 +1,985 @@
+{
+  "schema_version": "0.1.0",
+  "scenario_id": "shared-energy-budget-001",
+  "description": "Shared-budget scenario from specs/energy-accounting.md section 11. Expected snapshots and decisions are test assertions, never authorization.",
+  "profile": "PHASE4_SIMULATED_RELEASE_ON_HOLD",
+  "case_ids": [
+    "P4-01",
+    "P4-02",
+    "P4-05",
+    "P4-06",
+    "P4-24"
+  ],
+  "event_schema": "schemas/energy-ledger-event.schema.json",
+  "initial_snapshot_id": "snapshot-shared-initial",
+  "initial_snapshot": {
+    "ledger_id": "ledger-shared-001",
+    "accounting_boundary_id": "boundary-shared-001",
+    "accounting_mode": "SIMULATED",
+    "revision": 0,
+    "safety_epoch": 1,
+    "accounting_status": "RECONCILED",
+    "battery_energy_mj": 1000,
+    "safety_reserve_mj": 200,
+    "allocations": [],
+    "budget_mj": 800,
+    "committed_mj": 0,
+    "available_mj": 800,
+    "deficit_mj": 0
+  },
+  "controller_inputs": {
+    "controller_id": "fixture-controller",
+    "operating_mode": "NORMAL",
+    "safety_epoch": 1,
+    "emergency_latched": false,
+    "safety_telemetry_valid": true,
+    "power_safe": true,
+    "thermal_safe": true,
+    "task_inputs": [
+      {
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "initial_state": "PENDING",
+        "authorization_ref": "auth-a",
+        "authorization_valid": true,
+        "plans": [
+          {
+            "execution_plan_ref": "plan-a-original",
+            "reasoning_energy_mj": 450,
+            "mandatory_verification_energy_mj": 50,
+            "total_energy_mj": 500,
+            "compatible_modes": [
+              "NORMAL"
+            ]
+          }
+        ],
+        "max_energy_mj": 500,
+        "max_attempts": 1,
+        "max_elapsed_ms": 60000,
+        "initial_energy_consumed_mj": 0,
+        "initial_attempts_used": 0
+      },
+      {
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "initial_state": "PENDING",
+        "authorization_ref": "auth-b",
+        "authorization_valid": true,
+        "plans": [
+          {
+            "execution_plan_ref": "plan-b-original",
+            "reasoning_energy_mj": 360,
+            "mandatory_verification_energy_mj": 40,
+            "total_energy_mj": 400,
+            "compatible_modes": [
+              "NORMAL"
+            ]
+          },
+          {
+            "execution_plan_ref": "plan-b-revised",
+            "reasoning_energy_mj": 260,
+            "mandatory_verification_energy_mj": 40,
+            "total_energy_mj": 300,
+            "compatible_modes": [
+              "NORMAL"
+            ]
+          }
+        ],
+        "max_energy_mj": 400,
+        "max_attempts": 1,
+        "max_elapsed_ms": 60000,
+        "initial_energy_consumed_mj": 0,
+        "initial_attempts_used": 0
+      }
+    ]
+  },
+  "step_contract": "Steps occur in array order. COMMITTED_EVENT contains a committed ledger event and expected controller consequences; REJECTED_PROPOSAL is an uncommitted request and must not change ledger revision or permission; CONTROL_REVALIDATION updates control permission only. Evidence is simulated input, not external proof. Every verdict must be independently derived.",
+  "steps": [
+    {
+      "step_id": "step-01",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "preflight-a",
+        "evidence_type": "ADMISSION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "admission_commit_id": "admission-a-001",
+        "preflight_record_ref": "preflight-a",
+        "preflight_valid": true,
+        "expected_revision": 0,
+        "requested_energy_mj": 500
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-001",
+        "sequence": 1,
+        "previous_event_ref": null,
+        "previous_revision": 0,
+        "resulting_revision": 1,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "operation": "RESERVE",
+        "amount_mj": 500,
+        "reason": "Admit A with its complete bounded plan.",
+        "evidence_refs": [
+          "preflight-a"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 1,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 500
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 500,
+          "available_mj": 300,
+          "deficit_mj": 0
+        },
+        "initial_snapshot_ref": "snapshot-shared-initial",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        }
+      }
+    },
+    {
+      "step_id": "step-02",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "RESERVE",
+        "ledger_id": "ledger-shared-001",
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "execution_plan_ref": "plan-b-original",
+        "authorization_ref": "auth-b",
+        "preflight_valid": true,
+        "requested_energy_mj": 400,
+        "previous_revision": 1,
+        "safety_epoch": 1
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "INSUFFICIENT_AVAILABLE_ENERGY",
+      "expected_snapshot": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 1,
+        "safety_epoch": 1,
+        "accounting_status": "RECONCILED",
+        "battery_energy_mj": 1000,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "status": "ACTIVE",
+            "granted_mj": 500,
+            "consumed_mj": 0,
+            "released_mj": 0,
+            "unspent_mj": 500
+          }
+        ],
+        "budget_mj": 800,
+        "committed_mj": 500,
+        "available_mj": 300,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "step-03",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "preflight-b-revised",
+        "evidence_type": "ADMISSION_INPUT",
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "execution_plan_ref": "plan-b-revised",
+        "authorization_ref": "auth-b",
+        "admission_commit_id": "admission-b-001",
+        "preflight_record_ref": "preflight-b-revised",
+        "preflight_valid": true,
+        "expected_revision": 1,
+        "requested_energy_mj": 300
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-002",
+        "sequence": 2,
+        "previous_event_ref": "ledger-event-001",
+        "previous_revision": 1,
+        "resulting_revision": 2,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "operation": "RESERVE",
+        "amount_mj": 300,
+        "reason": "Admit revised B plan using the remaining unallocated budget.",
+        "evidence_refs": [
+          "preflight-b-revised"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 2,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 500
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "ACTIVE",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 800,
+          "available_mj": 0,
+          "deficit_mj": 0
+        },
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "allocation_id": "allocation-b-001",
+        "admission_commit_id": "admission-b-001",
+        "execution_plan_ref": "plan-b-revised",
+        "authorization_ref": "auth-b"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "EXECUTING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": true
+        }
+      }
+    },
+    {
+      "step_id": "step-04",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "dispatch-a-001",
+        "evidence_type": "DISPATCH_AND_CONSUMPTION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "dispatch_safety_epoch": 1,
+        "dispatch_revision": 2,
+        "authorized_step_bound_mj": 100,
+        "actual_consumption_mj": 100,
+        "elapsed_ms": 4000
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-003",
+        "sequence": 3,
+        "previous_event_ref": "ledger-event-002",
+        "previous_revision": 2,
+        "resulting_revision": 3,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "operation": "CONSUME",
+        "amount_mj": 100,
+        "reason": "A spends its own reservation although unallocated energy is zero.",
+        "evidence_refs": [
+          "dispatch-a-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 3,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 900,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 400
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "ACTIVE",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 700,
+          "committed_mj": 700,
+          "available_mj": 0,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "dispatch_ref": "dispatch-a-001",
+        "dispatch_safety_epoch": 1,
+        "consumption_context": "CURRENT_DISPATCH"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_cumulative_consumption_mj": {
+          "task-a": 100,
+          "task-b": 0
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": true
+        }
+      }
+    },
+    {
+      "step_id": "step-05",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "loss-observation-001",
+        "evidence_type": "EXTERNAL_LOSS_OBSERVATION",
+        "observed_loss_mj": 250,
+        "accounting_revision": 3
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-004",
+        "sequence": 4,
+        "previous_event_ref": "ledger-event-003",
+        "previous_revision": 3,
+        "resulting_revision": 4,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:05Z",
+        "controller_id": "fixture-controller",
+        "operation": "EXTERNAL_LOSS",
+        "amount_mj": 250,
+        "reason": "External simulated loss decreases battery and creates a commitment deficit.",
+        "evidence_refs": [
+          "loss-observation-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 4,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 650,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 400
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "ACTIVE",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 450,
+          "committed_mj": 700,
+          "available_mj": 0,
+          "deficit_mj": 250
+        }
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "EXECUTING"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": true
+      }
+    },
+    {
+      "step_id": "step-06",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "DISPATCH",
+        "ledger_id": "ledger-shared-001",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "authorized_step_bound_mj": 150,
+        "previous_revision": 4,
+        "safety_epoch": 1
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "COMMITMENT_DEFICIT",
+      "expected_snapshot": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 4,
+        "safety_epoch": 1,
+        "accounting_status": "RECONCILED",
+        "battery_energy_mj": 650,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "status": "ACTIVE",
+            "granted_mj": 500,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 400
+          },
+          {
+            "task_id": "task-b",
+            "attempt_id": "attempt-b-001",
+            "allocation_id": "allocation-b-001",
+            "admission_commit_id": "admission-b-001",
+            "execution_plan_ref": "plan-b-revised",
+            "status": "ACTIVE",
+            "granted_mj": 300,
+            "consumed_mj": 0,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 450,
+        "committed_mj": 700,
+        "available_mj": 0,
+        "deficit_mj": 250
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "step-07",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "hold-b-001",
+        "evidence_type": "LIFECYCLE_DISPOSITION_INPUT",
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "task_state_before": "EXECUTING",
+        "task_state_after": "HOLD",
+        "authorization_ref": "auth-b",
+        "known_consumption_mj": 0,
+        "unresolved_consumption": false,
+        "requested_release_mj": 300
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-005",
+        "sequence": 5,
+        "previous_event_ref": "ledger-event-004",
+        "previous_revision": 4,
+        "resulting_revision": 5,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:07Z",
+        "controller_id": "fixture-controller",
+        "operation": "RELEASE",
+        "amount_mj": 300,
+        "reason": "Hold B, reconcile zero consumption and release its remaining allocation.",
+        "evidence_refs": [
+          "hold-b-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 5,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 650,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 400
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "CLOSED",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 300,
+              "unspent_mj": 0
+            }
+          ],
+          "budget_mj": 450,
+          "committed_mj": 400,
+          "available_mj": 50,
+          "deficit_mj": 0
+        },
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "allocation_id": "allocation-b-001",
+        "admission_commit_id": "admission-b-001",
+        "execution_plan_ref": "plan-b-revised",
+        "lifecycle_transition_ref": "hold-b-001"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "HOLD"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "revalidation_required": true
+      }
+    },
+    {
+      "step_id": "step-08",
+      "kind": "CONTROL_REVALIDATION",
+      "inputs": {
+        "evidence_id": "revalidate-a-001",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "ledger_revision": 5,
+        "safety_epoch": 1,
+        "operating_mode": "NORMAL",
+        "preflight_context_current": true,
+        "safety_telemetry_valid": true,
+        "emergency_latched": false,
+        "power_safe": true,
+        "thermal_safe": true,
+        "authorized_step_bound_mj": 150,
+        "remaining_verification_cost_mj": 50,
+        "elapsed_ms": 8000
+      },
+      "expected_decision": "PERMIT_EXISTING_ALLOCATION",
+      "expected_snapshot": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 5,
+        "safety_epoch": 1,
+        "accounting_status": "RECONCILED",
+        "battery_energy_mj": 650,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "status": "ACTIVE",
+            "granted_mj": 500,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 400
+          },
+          {
+            "task_id": "task-b",
+            "attempt_id": "attempt-b-001",
+            "allocation_id": "allocation-b-001",
+            "admission_commit_id": "admission-b-001",
+            "execution_plan_ref": "plan-b-revised",
+            "status": "CLOSED",
+            "granted_mj": 300,
+            "consumed_mj": 0,
+            "released_mj": 300,
+            "unspent_mj": 0
+          }
+        ],
+        "budget_mj": 450,
+        "committed_mj": 400,
+        "available_mj": 50,
+        "deficit_mj": 0
+      },
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "HOLD"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        }
+      }
+    },
+    {
+      "step_id": "step-09",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "dispatch-a-002",
+        "evidence_type": "DISPATCH_AND_CONSUMPTION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "dispatch_safety_epoch": 1,
+        "dispatch_revision": 5,
+        "authorized_step_bound_mj": 150,
+        "actual_consumption_mj": 150,
+        "revalidation_ref": "revalidate-a-001",
+        "elapsed_ms": 10000
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-006",
+        "sequence": 6,
+        "previous_event_ref": "ledger-event-005",
+        "previous_revision": 5,
+        "resulting_revision": 6,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:09Z",
+        "controller_id": "fixture-controller",
+        "operation": "CONSUME",
+        "amount_mj": 150,
+        "reason": "A spends its existing allocation only after current control revalidation.",
+        "evidence_refs": [
+          "dispatch-a-002"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 6,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 500,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 250,
+              "released_mj": 0,
+              "unspent_mj": 250
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "CLOSED",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 300,
+              "unspent_mj": 0
+            }
+          ],
+          "budget_mj": 300,
+          "committed_mj": 250,
+          "available_mj": 50,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "authorization_ref": "auth-a",
+        "dispatch_ref": "dispatch-a-002",
+        "dispatch_safety_epoch": 1,
+        "consumption_context": "CURRENT_DISPATCH"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_cumulative_consumption_mj": {
+          "task-a": 250,
+          "task-b": 0
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        }
+      }
+    },
+    {
+      "step_id": "step-10",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "hold-a-001",
+        "evidence_type": "LIFECYCLE_DISPOSITION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "task_state_before": "EXECUTING",
+        "task_state_after": "HOLD",
+        "authorization_ref": "auth-a",
+        "known_consumption_mj": 250,
+        "unresolved_consumption": false,
+        "requested_release_mj": 250
+      },
+      "event": {
+        "ledger_id": "ledger-shared-001",
+        "accounting_boundary_id": "boundary-shared-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "ledger-event-007",
+        "sequence": 7,
+        "previous_event_ref": "ledger-event-006",
+        "previous_revision": 6,
+        "resulting_revision": 7,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-23T00:00:10Z",
+        "controller_id": "fixture-controller",
+        "operation": "RELEASE",
+        "amount_mj": 250,
+        "reason": "Hold A and release the unused budget; no completion or acceptance is claimed.",
+        "evidence_refs": [
+          "hold-a-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 7,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 500,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "CLOSED",
+              "granted_mj": 500,
+              "consumed_mj": 250,
+              "released_mj": 250,
+              "unspent_mj": 0
+            },
+            {
+              "task_id": "task-b",
+              "attempt_id": "attempt-b-001",
+              "allocation_id": "allocation-b-001",
+              "admission_commit_id": "admission-b-001",
+              "execution_plan_ref": "plan-b-revised",
+              "status": "CLOSED",
+              "granted_mj": 300,
+              "consumed_mj": 0,
+              "released_mj": 300,
+              "unspent_mj": 0
+            }
+          ],
+          "budget_mj": 300,
+          "committed_mj": 0,
+          "available_mj": 300,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a-original",
+        "lifecycle_transition_ref": "hold-a-001"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "HOLD",
+          "task-b": "HOLD"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        }
+      }
+    }
+  ],
+  "expected_final": {
+    "snapshot": {
+      "ledger_id": "ledger-shared-001",
+      "accounting_boundary_id": "boundary-shared-001",
+      "accounting_mode": "SIMULATED",
+      "revision": 7,
+      "safety_epoch": 1,
+      "accounting_status": "RECONCILED",
+      "battery_energy_mj": 500,
+      "safety_reserve_mj": 200,
+      "allocations": [
+        {
+          "task_id": "task-a",
+          "attempt_id": "attempt-a-001",
+          "allocation_id": "allocation-a-001",
+          "admission_commit_id": "admission-a-001",
+          "execution_plan_ref": "plan-a-original",
+          "status": "CLOSED",
+          "granted_mj": 500,
+          "consumed_mj": 250,
+          "released_mj": 250,
+          "unspent_mj": 0
+        },
+        {
+          "task_id": "task-b",
+          "attempt_id": "attempt-b-001",
+          "allocation_id": "allocation-b-001",
+          "admission_commit_id": "admission-b-001",
+          "execution_plan_ref": "plan-b-revised",
+          "status": "CLOSED",
+          "granted_mj": 300,
+          "consumed_mj": 0,
+          "released_mj": 300,
+          "unspent_mj": 0
+        }
+      ],
+      "budget_mj": 300,
+      "committed_mj": 0,
+      "available_mj": 300,
+      "deficit_mj": 0
+    },
+    "committed_events": 7,
+    "rejected_proposals": 2,
+    "controller_revalidations": 1,
+    "task_states": {
+      "task-a": "HOLD",
+      "task-b": "HOLD"
+    },
+    "task_cumulative_consumption_mj": {
+      "task-a": 250,
+      "task-b": 0
+    },
+    "task_attempts_used": {
+      "task-a": 1,
+      "task-b": 1
+    },
+    "accepted_results": 0
+  }
+}
