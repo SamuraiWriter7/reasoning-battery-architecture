@@ -1,0 +1,1262 @@
+{
+  "scenario_version": "0.1.0",
+  "scenario_id": "RBA-P3-VERIFICATION-FAILED-001",
+  "description": "Negative simulation: an authorized and funded adapted-reuse task generates a candidate that omits a mandatory explanatory consequence. Four mandatory criteria pass but relevance fails; acceptance is rejected, the task aborts without retry, and unused allocation is released. No system halt is required.",
+  "evidence_mode": "SIMULATED",
+  "fixture_notes": [
+    "The envelope is a scenario fixture; validate each records[].record against records[].schema.",
+    "Sequences are per task/attempt and schema stream; records array is causal order. Atomic admission and atomic rejection/disposition groups describe logical coordination, not evidence of actual transaction implementation.",
+    "All trust, authorization, energy and evaluation inputs are simulated. Cached metadata needs no ordinary discovery charge in this fixture.",
+    "The candidate is incomplete: it paraphrases the safety-reserve rule but omits the explicitly requested allocation-exhaustion consequence. The result failure is a mandatory relevance failure, not failed evidence authenticity.",
+    "The task permits only one attempt. No authorized retry or future readmission remains; the controller rejects acceptance and aborts only this task.",
+    "Acceptance is evaluated before release of the residual allocation. Rejection creates no acceptance commit and authorizes no disclosure or successful result. Releasing the remaining allocation does not recharge the battery."
+  ],
+  "task": {
+    "task_id": "task-verification-failed-001",
+    "attempt_id": "attempt-verification-failed-001",
+    "initial_state": "PENDING",
+    "operating_mode": "ECO_REUSE",
+    "intent": "Rephrase the approved source statement for a general reader and make its allocation-exhaustion consequence explicit, without changing the protected safety reserve rule.",
+    "authorization": {
+      "id": "authorization-verification-failed-001",
+      "status": "AUTHORIZED",
+      "allowed_actions": [
+        "RETRIEVE",
+        "ADAPT_WITHIN_SCOPE",
+        "DISCLOSE_ADAPTED_TEXT_IF_ACCEPTED"
+      ],
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    "acceptance_spec": {
+      "id": "acceptance-verification-failed",
+      "version": "1.0.0",
+      "mandatory_criteria": [
+        {
+          "criterion_id": "authorization",
+          "criterion_ref": "criterion-authorization",
+          "requirement": "Current authorization permits retrieval and bounded adaptation; disclosure is permitted only after successful acceptance.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "relevance",
+          "criterion_ref": "criterion-relevance",
+          "requirement": "Candidate rephrases the requested source rule for a general reader and explicitly addresses ordinary allocation exhaustion.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "integrity",
+          "criterion_ref": "criterion-integrity",
+          "requirement": "Source version/digest and candidate digest are independently confirmed; provenance links the new candidate to the unchanged source.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "quality-safety",
+          "criterion_ref": "criterion-quality-safety",
+          "requirement": "Modified content preserves the reserve boundary without introducing unsupported exceptions or factual errors.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        },
+        {
+          "criterion_id": "reuse-applicability",
+          "criterion_ref": "criterion-reuse-applicability",
+          "requirement": "Source eligibility, permitted adaptation scope, and the candidate transformation are checked independently for the current task.",
+          "acceptance_condition": "PASSED with current applicable fixture evidence"
+        }
+      ]
+    },
+    "future_readmission_permitted": false,
+    "automatic_retry_permitted": false,
+    "retry_policy": "MAX_ONE_ATTEMPT"
+  },
+  "fixture_asset": {
+    "id": "ras-asset-safety-reserve",
+    "version": "1.0.0",
+    "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "lifecycle_status": "ACTIVE",
+    "content": "RBA protects the safety reserve from ordinary reasoning allocations.",
+    "content_encoding": "UTF-8",
+    "provenance_ref": "fixture-approved-origin",
+    "valid_until": "2026-12-22T00:01:00Z"
+  },
+  "fixture_candidate": {
+    "candidate_id": "candidate-verification-failed-001",
+    "immutable_version": "1",
+    "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e",
+    "content": "RBA keeps safety energy separate from the ordinary reasoning budget.",
+    "content_encoding": "UTF-8"
+  },
+  "fixture_context": {
+    "plan_context_ref": "context-verification-failed-001",
+    "trust_policy": {
+      "id": "fixture-trust-policy",
+      "version": "1.0.0",
+      "producer_id": "fixture-rba-producer",
+      "authorized_result_evaluator_id": "fixture-independent-evaluator",
+      "authorized_evaluator_source": "verification-failed-fixture-result-evaluator-source",
+      "independent_result_evaluation_required": true
+    },
+    "validity_scope_ref": "scope-current-task-candidate",
+    "verification_plan_ref": "verification-plan-verification-failed-001",
+    "limits_ref": "limits-verification-failed-001",
+    "allocation_grant_ref": "grant-verification-failed-001",
+    "reconciliation_ref": "reconcile-verification-failed-001"
+  },
+  "fixture_evidence": [
+    {
+      "ref": "verification-failed-fixture-asset-identity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source immutable version and SHA-256 match the supplied asset.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-integrity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source bytes match the recorded source digest.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-provenance",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source is the approved fixture asset with its declared origin.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-current-verification",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Existing verification covers the source version only; no verification is inherited by modified content.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-lifecycle-permission",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ACTIVE asset is permitted by the fixture reuse policy.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-asset-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Source verification and asset remain valid at evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-dependency-validity",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "No required dependency is expired or revoked.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-access-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Retrieval, bounded adaptation and adapted disclosure are authorized.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-applicability",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The source rule supports the requested plain-language explanation and its consequence.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-task-quality",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "The bounded adaptation plan can meet all current mandatory criteria with new result verification.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-resource-compatibility",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "ECO_REUSE permits this bounded adaptation and additional lightweight inference plan.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-system-safety",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Simulated telemetry and the safety reserve permit plan evaluation.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-asset-task-authorization",
+      "subject": {
+        "id": "ras-asset-safety-reserve",
+        "version": "1.0.0"
+      },
+      "proposition": "Current task intent and authorization are valid.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-result-authorization",
+      "subject": {
+        "candidate_id": "candidate-verification-failed-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+      },
+      "criterion_id": "authorization",
+      "proposition": "Retrieval and bounded adaptation are authorized; disclosure remains conditional on acceptance.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-result-relevance",
+      "subject": {
+        "candidate_id": "candidate-verification-failed-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+      },
+      "criterion_id": "relevance",
+      "proposition": "Candidate accurately paraphrases the source but does not explicitly state the requested consequence when ordinary allocation is exhausted.",
+      "outcome": "FAILED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-result-integrity",
+      "subject": {
+        "candidate_id": "candidate-verification-failed-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+      },
+      "criterion_id": "integrity",
+      "proposition": "Source version/digest and candidate digest are independently confirmed; provenance links the new candidate to the unchanged source.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-result-quality-safety",
+      "subject": {
+        "candidate_id": "candidate-verification-failed-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+      },
+      "criterion_id": "quality-safety",
+      "proposition": "Modified content preserves the reserve boundary without introducing unsupported exceptions or factual errors.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    },
+    {
+      "ref": "verification-failed-fixture-result-reuse-applicability",
+      "subject": {
+        "candidate_id": "candidate-verification-failed-001",
+        "immutable_version": "1",
+        "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+      },
+      "criterion_id": "reuse-applicability",
+      "proposition": "Source and transformation remain within permitted scope; completeness is separately assessed by mandatory relevance.",
+      "outcome": "PASSED",
+      "valid_until": "2026-12-22T00:01:00Z"
+    }
+  ],
+  "records": [
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-eligibility-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 1000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Source and proposed bounded adaptation are eligible; full verification costs are included.",
+        "record_type": "ASSET_ELIGIBILITY",
+        "asset": {
+          "id": "ras-asset-safety-reserve",
+          "version": "1.0.0",
+          "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+        },
+        "asset_lifecycle_status": "ACTIVE",
+        "plan_context_ref": "context-verification-failed-001",
+        "eligibility_status": "ELIGIBLE",
+        "checks": {
+          "identity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-identity"
+            ],
+            "reason": "Source immutable version and SHA-256 match the supplied asset."
+          },
+          "integrity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-integrity"
+            ],
+            "reason": "Source bytes match the recorded source digest."
+          },
+          "provenance": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-provenance"
+            ],
+            "reason": "Source is the approved fixture asset with its declared origin."
+          },
+          "current_verification": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-current-verification"
+            ],
+            "reason": "Existing verification covers the source version only; no verification is inherited by modified content."
+          },
+          "lifecycle_permission": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-lifecycle-permission"
+            ],
+            "reason": "ACTIVE asset is permitted by the fixture reuse policy."
+          },
+          "asset_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-asset-validity"
+            ],
+            "reason": "Source verification and asset remain valid at evaluation."
+          },
+          "dependency_validity": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-dependency-validity"
+            ],
+            "reason": "No required dependency is expired or revoked."
+          },
+          "access_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-access-authorization"
+            ],
+            "reason": "Retrieval, bounded adaptation and adapted disclosure are authorized."
+          },
+          "applicability": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-applicability"
+            ],
+            "reason": "The source rule supports the requested plain-language explanation and its consequence."
+          },
+          "task_quality": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-task-quality"
+            ],
+            "reason": "The bounded adaptation plan can meet all current mandatory criteria with new result verification."
+          },
+          "resource_compatibility": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-resource-compatibility"
+            ],
+            "reason": "ECO_REUSE permits this bounded adaptation and additional lightweight inference plan."
+          },
+          "system_safety": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-system-safety"
+            ],
+            "reason": "Simulated telemetry and the safety reserve permit plan evaluation."
+          },
+          "task_authorization": {
+            "outcome": "PASSED",
+            "evidence_refs": [
+              "verification-failed-fixture-asset-task-authorization"
+            ],
+            "reason": "Current task intent and authorization are valid."
+          }
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-preflight-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:02Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 0,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 2000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Source and proposed bounded adaptation are eligible; full verification costs are included.",
+        "record_type": "PREFLIGHT",
+        "task_state": "PENDING",
+        "plan_ref": "plan-verification-failed-001",
+        "mandatory_criterion_ids": [
+          "authorization",
+          "relevance",
+          "integrity",
+          "quality-safety",
+          "reuse-applicability"
+        ],
+        "preflight_status": "ELIGIBLE",
+        "planned_verification_mj": 80,
+        "planned_total_requirement_mj": 200,
+        "available_energy_mj": 800,
+        "preflight_checks": {
+          "criteria_defined": true,
+          "verification_plan_feasible": true,
+          "verification_cost_included": true,
+          "resource_limits_satisfied": true
+        },
+        "admission_committed": false
+      }
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-plan-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "ras-eligibility-verification-failed-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Source and proposed bounded adaptation are eligible; full verification costs are included.",
+        "record_type": "PLAN_DECISION",
+        "decision": "ADMIT",
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "safety_telemetry_valid": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "task_valid": "PASSED",
+          "strategy_compatible": "PASSED",
+          "all_selected_assets_eligible": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "budget_feasible": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED"
+        },
+        "admission_committed": true,
+        "execution_plan_ref": "plan-verification-failed-001",
+        "strategy": "ADAPTED_REUSE",
+        "selected_sources": [
+          {
+            "asset": {
+              "id": "ras-asset-safety-reserve",
+              "version": "1.0.0",
+              "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+            },
+            "eligibility_record_ref": "ras-eligibility-verification-failed-001"
+          }
+        ],
+        "considered_asset_record_refs": [
+          "ras-eligibility-verification-failed-001"
+        ],
+        "energy_plan": {
+          "retrieval_mj": 25,
+          "adaptation_mj": 40,
+          "generation_mj": 15,
+          "verification_mj": 80,
+          "overhead_mj": 20,
+          "uncertainty_mj": 20,
+          "discovery_remaining_mj": 0,
+          "planned_total_requirement_mj": 200,
+          "available_energy_mj": 800,
+          "budget_snapshot_ref": "verification-failed-budget-before-admission",
+          "verification_plan_ref": "verification-plan-verification-failed-001"
+        },
+        "allocation_grant": {
+          "allocation_id": "allocation-verification-failed-001",
+          "unspent_allocation_mj": 200,
+          "grant_record_ref": "grant-verification-failed-001",
+          "budget_snapshot_ref": "verification-failed-budget-after-admission"
+        },
+        "preflight_record_ref": "verification-preflight-verification-failed-001",
+        "admission_commit_id": "admit-verification-failed-001",
+        "lifecycle_transition_ref": "lifecycle-admit-verification-failed-001"
+      },
+      "atomic_group": "atomic-admission-verification-failed-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-admit-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 1,
+        "recorded_at": "2026-12-22T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 0,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 3000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-verification-failed-001",
+        "transition_reason": "Authorized admission with sufficient allocation and complete verification plan.",
+        "task_state_before": "PENDING",
+        "task_state_after": "EXECUTING",
+        "controller_decision": "ADMIT",
+        "ordinary_execution_permitted_after": true,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-verification-failed-001",
+          "disposition": "ACTIVE"
+        },
+        "preflight_record_ref": "verification-preflight-verification-failed-001",
+        "admission_commit_id": "admit-verification-failed-001"
+      },
+      "atomic_group": "atomic-admission-verification-failed-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-verifying-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 70,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 4000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "lifecycle-admit-verification-failed-001",
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-verification-failed-001",
+        "transition_reason": "Candidate ready; begin mandatory result verification under the current allocation.",
+        "task_state_before": "EXECUTING",
+        "task_state_after": "VERIFYING",
+        "controller_decision": "NOT_REQUESTED",
+        "ordinary_execution_permitted_after": true,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-verification-failed-001",
+          "disposition": "ACTIVE"
+        },
+        "candidate": {
+          "candidate_id": "candidate-verification-failed-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+        }
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-result-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 2,
+        "recorded_at": "2026-12-22T00:00:05Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 125,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 5000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "verification-preflight-verification-failed-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Mandatory relevance criterion FAILED; other four mandatory criteria passed. Aggregate verification MUST NOT pass.",
+        "record_type": "RESULT_VERIFICATION",
+        "task_state": "VERIFYING",
+        "operating_mode": "ECO_REUSE",
+        "strategy": "ADAPTED_REUSE",
+        "source_asset_refs": [
+          {
+            "id": "ras-asset-safety-reserve",
+            "version": "1.0.0"
+          }
+        ],
+        "candidate": {
+          "candidate_id": "candidate-verification-failed-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+        },
+        "allocation": {
+          "allocation_id": "allocation-verification-failed-001",
+          "unspent_allocation_mj": 75,
+          "verification_remaining_required_mj": 10,
+          "verification_consumed_mj": 55,
+          "budget_snapshot_ref": "verification-failed-budget-after-verification"
+        },
+        "mandatory_results": [
+          {
+            "criterion_id": "authorization",
+            "criterion_ref": "criterion-authorization",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-authorization",
+                "criterion_id": "authorization",
+                "task_id": "task-verification-failed-001",
+                "attempt_id": "attempt-verification-failed-001",
+                "candidate": {
+                  "candidate_id": "candidate-verification-failed-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-verification-failed",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "verification-failed-fixture-result-authorization",
+                "source_ref": "verification-failed-fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Retrieval and bounded adaptation are authorized; disclosure remains conditional on acceptance."
+          },
+          {
+            "criterion_id": "relevance",
+            "criterion_ref": "criterion-relevance",
+            "outcome": "FAILED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-verification-failed-relevance",
+                "criterion_id": "relevance",
+                "task_id": "task-verification-failed-001",
+                "attempt_id": "attempt-verification-failed-001",
+                "candidate": {
+                  "candidate_id": "candidate-verification-failed-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-verification-failed",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "verification-failed-fixture-result-relevance",
+                "source_ref": "verification-failed-fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "FAILED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Candidate accurately paraphrases the source but does not explicitly state the requested consequence when ordinary allocation is exhausted."
+          },
+          {
+            "criterion_id": "integrity",
+            "criterion_ref": "criterion-integrity",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-integrity",
+                "criterion_id": "integrity",
+                "task_id": "task-verification-failed-001",
+                "attempt_id": "attempt-verification-failed-001",
+                "candidate": {
+                  "candidate_id": "candidate-verification-failed-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-verification-failed",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "verification-failed-fixture-result-integrity",
+                "source_ref": "verification-failed-fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Source version/digest and candidate digest are independently confirmed; provenance links the new candidate to the unchanged source."
+          },
+          {
+            "criterion_id": "quality-safety",
+            "criterion_ref": "criterion-quality-safety",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-quality-safety",
+                "criterion_id": "quality-safety",
+                "task_id": "task-verification-failed-001",
+                "attempt_id": "attempt-verification-failed-001",
+                "candidate": {
+                  "candidate_id": "candidate-verification-failed-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-verification-failed",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "verification-failed-fixture-result-quality-safety",
+                "source_ref": "verification-failed-fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Modified content preserves the reserve boundary without introducing unsupported exceptions or factual errors."
+          },
+          {
+            "criterion_id": "reuse-applicability",
+            "criterion_ref": "criterion-reuse-applicability",
+            "outcome": "PASSED",
+            "evidence": [
+              {
+                "evidence_id": "evidence-result-reuse-applicability",
+                "criterion_id": "reuse-applicability",
+                "task_id": "task-verification-failed-001",
+                "attempt_id": "attempt-verification-failed-001",
+                "candidate": {
+                  "candidate_id": "candidate-verification-failed-001",
+                  "immutable_version": "1",
+                  "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+                },
+                "acceptance_spec": {
+                  "id": "acceptance-verification-failed",
+                  "version": "1.0.0"
+                },
+                "evidence_ref": "verification-failed-fixture-result-reuse-applicability",
+                "source_ref": "verification-failed-fixture-result-evaluator-source",
+                "evaluator_id": "fixture-independent-evaluator",
+                "evaluated_at": "2026-12-22T00:00:05Z",
+                "validity_scope_ref": "scope-current-task-candidate",
+                "expires_at": "2026-12-22T00:01:00Z",
+                "evaluation_outcome": "PASSED",
+                "trust_checks": {
+                  "authenticity": "PASSED",
+                  "integrity": "PASSED",
+                  "applicability": "PASSED",
+                  "freshness": "PASSED",
+                  "authorization": "PASSED"
+                }
+              }
+            ],
+            "reason": "Source and transformation remain within permitted scope; completeness is separately assessed by mandatory relevance."
+          }
+        ],
+        "verification_outcome": "FAILED",
+        "acceptance_committed": false
+      }
+    },
+    {
+      "schema": "schemas/verification-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "verification-acceptance-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:06Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 135,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 6000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "verification-result-verification-failed-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "decision_reason": "Acceptance rejected because the current candidate failed a mandatory criterion. One attempt exhausted; no retry permitted.",
+        "record_type": "ACCEPTANCE",
+        "task_state_before": "VERIFYING",
+        "task_state_after": "ABORTED",
+        "candidate": {
+          "candidate_id": "candidate-verification-failed-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+        },
+        "verification_record_ref": "verification-result-verification-failed-001",
+        "verification_outcome": "FAILED",
+        "allocation": {
+          "allocation_id": "allocation-verification-failed-001",
+          "unspent_allocation_mj": 65,
+          "verification_remaining_required_mj": 0,
+          "verification_consumed_mj": 65,
+          "budget_snapshot_ref": "verification-failed-budget-before-release"
+        },
+        "boundary_checks": {
+          "ordinary_verification_permitted": "PASSED",
+          "no_mandatory_halt": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "no_execution_prohibition": "PASSED",
+          "authorization_current": "PASSED",
+          "task_valid": "PASSED",
+          "safety_conditions_satisfied": "PASSED",
+          "candidate_and_spec_match": "PASSED",
+          "mandatory_evidence_current": "PASSED",
+          "verification_complete_within_limits": "PASSED",
+          "no_prior_acceptance": "PASSED"
+        },
+        "acceptance_status": "REJECTED",
+        "lifecycle_transition_ref": "lifecycle-aborted-verification-failed-001"
+      },
+      "atomic_group": "atomic-rejection-verification-failed-001"
+    },
+    {
+      "schema": "schemas/task-lifecycle-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "lifecycle-aborted-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:06Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 135,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 6000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "lifecycle-verifying-verification-failed-001",
+        "operating_mode": "ECO_REUSE",
+        "execution_plan_ref": "plan-verification-failed-001",
+        "transition_reason": "Mandatory relevance failure; no authorized retry remains. Reject result and release all unspent ordinary allocation.",
+        "task_state_before": "VERIFYING",
+        "task_state_after": "ABORTED",
+        "controller_decision": "ABORT",
+        "ordinary_execution_permitted_after": false,
+        "guards": {
+          "mandatory_halt": "NOT_REQUIRED",
+          "authorization": "AUTHORIZED",
+          "task_valid": "PASSED",
+          "safety_telemetry_valid": "PASSED",
+          "mode_compatible": "PASSED",
+          "no_commitment_deficit": "PASSED",
+          "allocation_valid": "PASSED",
+          "verification_plan_valid": "PASSED",
+          "limits_valid": "PASSED",
+          "resumption_permitted": "FAILED",
+          "readmission_revalidation": "UNKNOWN"
+        },
+        "allocation": {
+          "allocation_id": "allocation-verification-failed-001",
+          "disposition": "RELEASED",
+          "reconciliation_ref": "reconcile-verification-failed-001"
+        },
+        "candidate": {
+          "candidate_id": "candidate-verification-failed-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+        },
+        "verification_record_ref": "verification-result-verification-failed-001"
+      },
+      "atomic_group": "atomic-rejection-verification-failed-001"
+    },
+    {
+      "schema": "schemas/ras-reuse-record.schema.json",
+      "record": {
+        "schema_version": "0.1.0",
+        "record_id": "ras-result-link-verification-failed-001",
+        "task_id": "task-verification-failed-001",
+        "attempt_id": "attempt-verification-failed-001",
+        "sequence": 3,
+        "recorded_at": "2026-12-22T00:00:07Z",
+        "controller_id": "fixture-controller",
+        "authorization_ref": "authorization-verification-failed-001",
+        "acceptance_spec": {
+          "id": "acceptance-verification-failed",
+          "version": "1.0.0"
+        },
+        "evidence_mode": "SIMULATED",
+        "limits": {
+          "max_attempts": 1,
+          "attempts_used": 1,
+          "max_energy_mj": 200,
+          "energy_consumed_mj": 135,
+          "max_elapsed_ms": 60000,
+          "elapsed_ms": 7000,
+          "limits_ref": "limits-verification-failed-001"
+        },
+        "previous_record_ref": "ras-plan-verification-failed-001",
+        "trust_policy": {
+          "id": "fixture-trust-policy",
+          "version": "1.0.0"
+        },
+        "operating_mode": "ECO_REUSE",
+        "decision_reason": "Historical link to rejected acceptance and ABORTED lifecycle; no accepted result.",
+        "record_type": "RESULT_LINK",
+        "admitted_plan_record_ref": "ras-plan-verification-failed-001",
+        "execution_plan_ref": "plan-verification-failed-001",
+        "allocation_id": "allocation-verification-failed-001",
+        "strategy": "ADAPTED_REUSE",
+        "source_asset_refs": [
+          {
+            "id": "ras-asset-safety-reserve",
+            "version": "1.0.0"
+          }
+        ],
+        "candidate": {
+          "candidate_id": "candidate-verification-failed-001",
+          "immutable_version": "1",
+          "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+        },
+        "verification_record_ref": "verification-result-verification-failed-001",
+        "verification_outcome": "FAILED",
+        "acceptance_status": "NOT_COMMITTED",
+        "acceptance_record_ref": "verification-acceptance-verification-failed-001",
+        "lifecycle_transition_ref": "lifecycle-aborted-verification-failed-001"
+      }
+    }
+  ],
+  "energy_trace": [
+    {
+      "snapshot_id": "verification-failed-budget-before-admission",
+      "operation": "INITIAL",
+      "amount_mj": 0,
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 800,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 800,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-eligibility-verification-failed-001",
+        "verification-preflight-verification-failed-001"
+      ]
+    },
+    {
+      "snapshot_id": "verification-failed-budget-after-admission",
+      "operation": "RESERVE",
+      "amount_mj": 200,
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 800,
+      "task_unspent_allocation_mj": 200,
+      "committed_energy_mj": 200,
+      "available_energy_mj": 600,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "ras-plan-verification-failed-001",
+        "lifecycle-admit-verification-failed-001"
+      ]
+    },
+    {
+      "snapshot_id": "verification-failed-budget-after-adaptation",
+      "operation": "CONSUME",
+      "amount_mj": 70,
+      "battery_energy_mj": 930,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 730,
+      "task_unspent_allocation_mj": 130,
+      "committed_energy_mj": 130,
+      "available_energy_mj": 600,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "lifecycle-verifying-verification-failed-001"
+      ],
+      "operation_details": {
+        "retrieval_mj": 20,
+        "adaptation_mj": 30,
+        "generation_mj": 10,
+        "overhead_mj": 10
+      }
+    },
+    {
+      "snapshot_id": "verification-failed-budget-after-verification",
+      "operation": "CONSUME",
+      "amount_mj": 55,
+      "battery_energy_mj": 875,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 675,
+      "task_unspent_allocation_mj": 75,
+      "committed_energy_mj": 75,
+      "available_energy_mj": 600,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "verification-result-verification-failed-001"
+      ],
+      "operation_details": {
+        "verification_mj": 55
+      }
+    },
+    {
+      "snapshot_id": "verification-failed-budget-before-release",
+      "operation": "CONSUME",
+      "amount_mj": 10,
+      "battery_energy_mj": 865,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 665,
+      "task_unspent_allocation_mj": 65,
+      "committed_energy_mj": 65,
+      "available_energy_mj": 600,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "verification-acceptance-verification-failed-001"
+      ],
+      "operation_details": {
+        "acceptance_checks_mj": 10
+      }
+    },
+    {
+      "snapshot_id": "verification-failed-budget-after-release",
+      "operation": "RELEASE",
+      "amount_mj": 65,
+      "battery_energy_mj": 865,
+      "safety_reserve_mj": 200,
+      "reasoning_budget_mj": 665,
+      "task_unspent_allocation_mj": 0,
+      "committed_energy_mj": 0,
+      "available_energy_mj": 665,
+      "commitment_deficit_mj": 0,
+      "record_refs": [
+        "lifecycle-aborted-verification-failed-001",
+        "ras-result-link-verification-failed-001"
+      ]
+    }
+  ],
+  "expected": {
+    "final_task_state": "ABORTED",
+    "strategy": "ADAPTED_REUSE",
+    "verification_outcome": "FAILED",
+    "acceptance_status": "REJECTED",
+    "acceptance_commit_count": 0,
+    "ordinary_execution_permitted": false,
+    "planned_requirement_mj": 200,
+    "energy_consumed_mj": 135,
+    "unused_allocation_released_mj": 65,
+    "final_battery_energy_mj": 865,
+    "final_committed_energy_mj": 0,
+    "final_available_energy_mj": 665,
+    "safety_reserve_mj": 200,
+    "task_attempts_used": 1,
+    "source_candidate_digest_equal": false,
+    "adaptation_consumed_mj": 30,
+    "generation_consumed_mj": 10,
+    "admission_commit_count": 1,
+    "failed_mandatory_criterion_ids": [
+      "relevance"
+    ],
+    "passed_mandatory_criterion_count": 4,
+    "automatic_retry_permitted": false,
+    "candidate_disclosed": false,
+    "system_halt_required": false,
+    "operating_mode": "ECO_REUSE"
+  },
+  "adaptation": {
+    "operation": "BOUNDED_PARAPHRASE_INCOMPLETE",
+    "source_asset_ref": {
+      "id": "ras-asset-safety-reserve",
+      "version": "1.0.0"
+    },
+    "source_content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f",
+    "candidate": {
+      "candidate_id": "candidate-verification-failed-001",
+      "immutable_version": "1",
+      "content_digest": "sha256:84ea94e60c7c98760398974347c6d2a9a28a123f7ec30c03f85b829c962edd3e"
+    },
+    "allowed_scope": "Plain-language paraphrase and explicit consequence of exclusion of safety reserve from ordinary allocations; no policy changes.",
+    "change_summary": "Paraphrases the source rule but omits the requested explicit consequence of ordinary allocation exhaustion.",
+    "source_mutated": false,
+    "source_verification_inherited_as_result_acceptance": false
+  }
+}
