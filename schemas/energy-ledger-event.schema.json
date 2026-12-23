@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RBA Energy Ledger Event v0.1.0",
+  "description": "Phase 4 committed energy event contract for specs/energy-accounting.md and specs/invariants.md. SIMULATED accounting only. Rejected proposals belong to a separate decision stream.",
+  "$comment": "Schema validation does not authorize execution. Replay MUST independently check identity, event order, revisions, safety epochs, current guards, allocation counters, balances, cumulative limits, evidence, authorization and lifecycle bindings. Resolve all snapshot references. Reject duplicate JSON keys, non-finite values and non-integer energy representations at ingestion. No simulation establishes physical safety or real transaction atomicity.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "ledger_id": { "$ref": "#/$defs/identifier" },
+    "accounting_boundary_id": { "$ref": "#/$defs/identifier" },
+    "accounting_mode": { "const": "SIMULATED" },
+    "event_id": { "$ref": "#/$defs/identifier" },
+    "sequence": { "$ref": "#/$defs/positiveInteger" },
+    "previous_event_ref": {
+      "oneOf": [
+        { "$ref": "#/$defs/identifier" },
+        { "type": "null" }
+      ]
+    },
+    "initial_snapshot_ref": { "$ref": "#/$defs/identifier" },
+    "previous_revision": { "$ref": "#/$defs/nonnegativeInteger" },
+    "resulting_revision": { "$ref": "#/$defs/positiveInteger" },
+    "safety_epoch": { "$ref": "#/$defs/nonnegativeInteger" },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "controller_id": { "$ref": "#/$defs/identifier" },
+    "operation": {
+      "enum": [
+        "RESERVE", "CONSUME", "RELEASE", "CHARGE",
+        "EXTERNAL_LOSS", "RESERVE_INCREASE", "RESERVE_DECREASE",
+        "SAFETY_CONSUME", "MARK_UNCERTAIN", "RECONCILIATION_CONFIRMED"
+      ]
+    },
+    "amount_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+    "reason": { "$ref": "#/$defs/reason" },
+    "authorization_ref": { "$ref": "#/$defs/identifier" },
+    "evidence_refs": { "$ref": "#/$defs/evidenceRefs" },
+    "task_id": { "$ref": "#/$defs/identifier" },
+    "attempt_id": { "$ref": "#/$defs/identifier" },
+    "allocation_id": { "$ref": "#/$defs/identifier" },
+    "admission_commit_id": { "$ref": "#/$defs/identifier" },
+    "execution_plan_ref": { "$ref": "#/$defs/identifier" },
+    "lifecycle_transition_ref": { "$ref": "#/$defs/identifier" },
+    "dispatch_ref": { "$ref": "#/$defs/identifier" },
+    "dispatch_safety_epoch": { "$ref": "#/$defs/nonnegativeInteger" },
+    "consumption_context": {
+      "enum": ["CURRENT_DISPATCH", "PRE_CUTOFF_RECONCILIATION"]
+    },
+    "safety_operation_ref": { "$ref": "#/$defs/identifier" },
+    "safety_policy_ref": { "$ref": "#/$defs/identifier" },
+    "reconciliation_ref": { "$ref": "#/$defs/identifier" },
+    "resulting_snapshot": { "$ref": "#/$defs/snapshot" },
+    "resulting_snapshot_ref": { "$ref": "#/$defs/identifier" }
+  },
+  "required": [
+    "schema_version", "ledger_id", "accounting_boundary_id",
+    "accounting_mode", "event_id", "sequence", "previous_event_ref",
+    "previous_revision", "resulting_revision", "safety_epoch",
+    "recorded_at", "controller_id", "operation", "amount_mj",
+    "reason", "evidence_refs"
+  ],
+  "oneOf": [
+    { "required": ["resulting_snapshot"] },
+    { "required": ["resulting_snapshot_ref"] }
+  ],
+  "allOf": [
+    {
+      "if": { "properties": { "sequence": { "const": 1 } } },
+      "then": {
+        "properties": { "previous_event_ref": { "type": "null" } },
+        "required": ["initial_snapshot_ref"]
+      },
+      "else": {
+        "properties": { "previous_event_ref": { "$ref": "#/$defs/identifier" } },
+        "not": { "required": ["initial_snapshot_ref"] }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": { "enum": ["MARK_UNCERTAIN", "RECONCILIATION_CONFIRMED"] }
+        }
+      },
+      "then": { "properties": { "amount_mj": { "const": 0 } } },
+      "else": { "properties": { "amount_mj": { "$ref": "#/$defs/positiveInteger" } } }
+    },
+    {
+      "if": {
+        "properties": { "operation": { "enum": ["RESERVE", "CONSUME", "RELEASE"] } }
+      },
+      "then": { "$ref": "#/$defs/taskBinding" },
+      "else": {
+        "not": {
+          "anyOf": [
+            { "required": ["task_id"] },
+            { "required": ["attempt_id"] },
+            { "required": ["allocation_id"] },
+            { "required": ["admission_commit_id"] },
+            { "required": ["execution_plan_ref"] },
+            { "required": ["lifecycle_transition_ref"] }
+          ]
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "RESERVE" } } },
+      "then": {
+        "required": ["authorization_ref"],
+        "properties": {
+          "resulting_snapshot": {
+            "properties": { "accounting_status": { "const": "RECONCILED" }, "deficit_mj": { "const": 0 } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "CONSUME" } } },
+      "then": {
+        "required": [
+          "authorization_ref", "dispatch_ref", "dispatch_safety_epoch",
+          "consumption_context"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            { "required": ["dispatch_ref"] },
+            { "required": ["dispatch_safety_epoch"] },
+            { "required": ["consumption_context"] }
+          ]
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "RELEASE" } } },
+      "then": {
+        "anyOf": [
+          { "required": ["lifecycle_transition_ref"] },
+          { "required": ["authorization_ref"] }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": { "operation": { "enum": ["RESERVE_INCREASE", "RESERVE_DECREASE"] } }
+      },
+      "then": { "required": ["authorization_ref", "safety_policy_ref"] }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "SAFETY_CONSUME" } } },
+      "then": { "required": ["authorization_ref", "safety_operation_ref"] },
+      "else": { "not": { "required": ["safety_operation_ref"] } }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "MARK_UNCERTAIN" } } },
+      "then": {
+        "properties": {
+          "resulting_snapshot": {
+            "properties": { "accounting_status": { "const": "UNCERTAIN" } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "RECONCILIATION_CONFIRMED" } } },
+      "then": {
+        "required": ["authorization_ref", "reconciliation_ref"],
+        "properties": {
+          "resulting_snapshot": {
+            "properties": { "accounting_status": { "const": "RECONCILED" }, "deficit_mj": { "const": 0 } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/#-]*$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "\\S"
+    },
+    "nonnegativeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/identifier" }
+    },
+    "taskBinding": {
+      "required": [
+        "task_id", "attempt_id", "allocation_id",
+        "admission_commit_id", "execution_plan_ref"
+      ]
+    },
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allocation_id": { "$ref": "#/$defs/identifier" },
+        "task_id": { "$ref": "#/$defs/identifier" },
+        "attempt_id": { "$ref": "#/$defs/identifier" },
+        "admission_commit_id": { "$ref": "#/$defs/identifier" },
+        "execution_plan_ref": { "$ref": "#/$defs/identifier" },
+        "status": { "enum": ["ACTIVE", "CLOSED"] },
+        "granted_mj": { "$ref": "#/$defs/positiveInteger" },
+        "consumed_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "released_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "unspent_mj": { "$ref": "#/$defs/nonnegativeInteger" }
+      },
+      "required": [
+        "allocation_id", "task_id", "attempt_id", "admission_commit_id",
+        "execution_plan_ref", "status", "granted_mj", "consumed_mj",
+        "released_mj", "unspent_mj"
+      ],
+      "if": { "properties": { "status": { "const": "CLOSED" } } },
+      "then": { "properties": { "unspent_mj": { "const": 0 } } }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ledger_id": { "$ref": "#/$defs/identifier" },
+        "accounting_boundary_id": { "$ref": "#/$defs/identifier" },
+        "accounting_mode": { "const": "SIMULATED" },
+        "revision": { "$ref": "#/$defs/nonnegativeInteger" },
+        "safety_epoch": { "$ref": "#/$defs/nonnegativeInteger" },
+        "accounting_status": { "enum": ["RECONCILED", "UNCERTAIN"] },
+        "battery_energy_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "safety_reserve_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "allocations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/allocation" }
+        },
+        "budget_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "committed_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "available_mj": { "$ref": "#/$defs/nonnegativeInteger" },
+        "deficit_mj": { "$ref": "#/$defs/nonnegativeInteger" }
+      },
+      "required": [
+        "ledger_id", "accounting_boundary_id", "accounting_mode",
+        "revision", "safety_epoch", "accounting_status",
+        "battery_energy_mj", "safety_reserve_mj", "allocations",
+        "budget_mj", "committed_mj", "available_mj", "deficit_mj"
+      ]
+    }
+  }
+}
