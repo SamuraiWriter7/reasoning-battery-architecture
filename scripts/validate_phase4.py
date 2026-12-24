@@ -26,9 +26,13 @@ SCHEMA_PATH = "schemas/energy-ledger-event.schema.json"
 SHARED_PATH = "examples/shared-energy-budget.json"
 INVALID_PATH = "examples/invalid-energy-ledger.json"
 RECONCILIATION_PATH = "examples/energy-ledger-reconciliation.json"
+EMERGENCY_PATH = "examples/emergency-safety-epoch.json"
+PHASE3_EMERGENCY_PATH = "examples/emergency-interruption.json"
+PHASE3_SCHEMAS = ("schemas/ras-reuse-record.schema.json", "schemas/verification-record.schema.json", "schemas/task-lifecycle-record.schema.json")
 REQUIRED = (
     "specs/energy-accounting.md", "specs/invariants.md",
     SCHEMA_PATH, SHARED_PATH, INVALID_PATH, RECONCILIATION_PATH,
+    EMERGENCY_PATH, PHASE3_EMERGENCY_PATH, *PHASE3_SCHEMAS,
 )
 ACTIVE_MODES = {"HIGH_POWER", "NORMAL", "ECO_REUSE"}
 ALLOCATION_KEYS = (
@@ -37,9 +41,9 @@ ALLOCATION_KEYS = (
 )
 # These identify the scenarios exercised by this validator, not merely IDs
 # appearing in the fixture. P4-05 and P4-24 still need cross-state tests.
-COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09"}
+COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09", "P4-10", "P4-11", "P4-23"}
 # P4-21 remains partial until verification/acceptance denial is exercised.
-PARTIAL = {"P4-05", "P4-10", "P4-15", "P4-21", "P4-24"}
+PARTIAL = {"P4-05", "P4-15", "P4-21", "P4-24"}
 ALL_CASES = {f"P4-{n:02d}" for n in range(1, 26)}
 NEGATIVE_CODES = {
     **{f"IL-{i:02d}": "SCHEMA_INVALID" for i in range(1, 7)},
@@ -830,6 +834,421 @@ def validate_reconciliation(fixture, ev, sv):
     print("[PASS] reconciliation final balances, protected reserve, and permissions")
 
 
+# Phase 4C: specialized logical cutoff and cross-phase accounting harness.
+HALT_MODES = ("BOOT_CHECK", "HIGH_POWER", "NORMAL", "ECO_REUSE", "RECOVERY_CHECK")
+PHASE3_PREFIX = (
+    "ras-eligibility-emergency-001", "verification-preflight-emergency-001",
+    "ras-plan-emergency-001", "lifecycle-admit-emergency-001",
+    "lifecycle-verifying-emergency-001", "verification-result-emergency-001",
+)
+
+
+def bridge_phase3(baseline, source, schemas, sv):
+    """Reconstruct the bound Phase 3 prefix; do not import its later denial."""
+    equal(source["evidence_mode"],"SIMULATED","Phase 3 evidence mode")
+    equal(baseline["source_scenario_id"],source["scenario_id"],"Phase 3 source scenario")
+    records=source["records"][:len(PHASE3_PREFIX)]
+    equal([x["record"]["record_id"] for x in records],list(PHASE3_PREFIX),"Phase 3 prefix")
+    equal(baseline["source_prefix_record_refs"],list(PHASE3_PREFIX),"Phase 3 bridge record binding")
+    rd={}
+    for item in records:
+        require(item["schema"] in schemas,"unknown Phase 3 schema")
+        err=schema_error(schemas[item["schema"]],item["record"])
+        require(err is None,"Phase 3 record invalid: "+str(err))
+        r=item["record"]; rd[r["record_id"]]=r
+    eligible,preflight,plan,ad,verifying,vr=[rd[x] for x in PHASE3_PREFIX]
+    task=source["task"]
+    auth=task["authorization"]
+    require(auth["status"]=="AUTHORIZED" and "DISCLOSE_IF_ACCEPTED" in auth["allowed_actions"],
+            "Phase 3 acceptance authority missing")
+    require(datetime.fromisoformat(vr["recorded_at"].replace("Z","+00:00")) <
+            datetime.fromisoformat(auth["valid_until"].replace("Z","+00:00")),
+            "Phase 3 verification authority stale at source boundary")
+    for r in rd.values():
+        equal(r["task_id"],task["task_id"],"Phase 3 task")
+        equal(r["attempt_id"],task["attempt_id"],"Phase 3 attempt")
+        equal(r["authorization_ref"],auth["id"],"Phase 3 authorization")
+        equal(r["acceptance_spec"],{"id":task["acceptance_spec"]["id"],"version":task["acceptance_spec"]["version"]},"Phase 3 specification")
+    equal(eligible["eligibility_status"],"ELIGIBLE","Phase 3 asset eligibility")
+    equal(preflight["preflight_status"],"ELIGIBLE","Phase 3 preflight")
+    equal(plan["decision"],"ADMIT","Phase 3 plan decision")
+    equal(plan["admission_committed"],True,"Phase 3 admission")
+    equal(plan["preflight_record_ref"],preflight["record_id"],"preflight link")
+    equal(plan["execution_plan_ref"],ad["execution_plan_ref"],"admission plan link")
+    equal(plan["admission_commit_id"],ad["admission_commit_id"],"admission commit link")
+    equal(ad["preflight_record_ref"],preflight["record_id"],"lifecycle preflight link")
+    equal((ad["task_state_before"],ad["task_state_after"]),("PENDING","EXECUTING"),"Phase 3 admission lifecycle")
+    equal(ad["ordinary_execution_permitted_after"],True,"Phase 3 admitted permission")
+    equal((verifying["task_state_before"],verifying["task_state_after"]),("EXECUTING","VERIFYING"),"Phase 3 verifying lifecycle")
+    equal(verifying["ordinary_execution_permitted_after"],True,"Phase 3 verifying permission")
+    equal(verifying["candidate"],vr["candidate"],"Phase 3 candidate identity")
+    equal(vr["task_state"],"VERIFYING","Phase 3 result state")
+    equal(vr["verification_outcome"],"PASSED","Phase 3 historical result")
+    equal(vr["acceptance_committed"],False,"Phase 3 result not yet accepted")
+    criteria=[x["criterion_id"] for x in task["acceptance_spec"]["mandatory_criteria"]]
+    equal(sorted(criteria),sorted(preflight["mandatory_criterion_ids"]),"Phase 3 mandatory preflight criteria")
+    equal(sorted(criteria),sorted(x["criterion_id"] for x in vr["mandatory_results"]),"Phase 3 mandatory result criteria")
+    require(all(x["outcome"]=="PASSED" for x in vr["mandatory_results"]),"Phase 3 criterion not passed")
+    aid=plan["allocation_grant"]["allocation_id"]
+    for r in (ad,verifying,vr):
+        equal(r["allocation"]["allocation_id"],aid,"Phase 3 allocation binding")
+    trace=source["energy_trace"]
+    endref=baseline["source_energy_trace_through"]
+    equal(endref,"emergency-budget-after-verification","Phase 3 bridge trace boundary")
+    b=r=c=granted=consumed=0
+    visited=[]
+    for row in trace:
+        op=row["operation"];q=integer(row["amount_mj"],"Phase 3 energy amount")
+        if op=="INITIAL":
+            require(not visited and q==0,"invalid Phase 3 initial trace")
+            b=integer(row["battery_energy_mj"],"Phase 3 initial battery")
+            r=integer(row["safety_reserve_mj"],"Phase 3 reserve")
+        elif op=="RESERVE":
+            require(q>0 and q<=max(0,b-r-c),"Phase 3 grant not affordable")
+            c+=q;granted+=q
+        elif op=="CONSUME":
+            require(0<q<=c and b-q>=r,"Phase 3 consumption exceeds allocation or reserve")
+            b-=q;c-=q;consumed+=q
+        else:
+            raise ValidationFailure("unexpected Phase 3 prefix operation "+op)
+        budget=max(0,b-r)
+        equal([b,r,budget,c,c,max(0,budget-c),max(0,c-budget)],
+              [row[k] for k in ("battery_energy_mj","safety_reserve_mj","reasoning_budget_mj",
+                               "task_unspent_allocation_mj","committed_energy_mj","available_energy_mj","commitment_deficit_mj")],
+              "Phase 3 replay "+row["snapshot_id"])
+        visited.append(op)
+        if row["snapshot_id"]==endref:break
+    equal(visited,["INITIAL","RESERVE","CONSUME","CONSUME"],"Phase 3 trace coverage")
+    equal(granted,plan["allocation_grant"]["unspent_allocation_mj"],"Phase 3 grant amount")
+    equal(c,vr["allocation"]["unspent_allocation_mj"],"Phase 3 current allocation")
+    equal(consumed,vr["limits"]["energy_consumed_mj"],"Phase 3 cumulative consumption")
+    require(c>=vr["allocation"]["verification_remaining_required_mj"],"Phase 3 verification resources")
+    st=copy.deepcopy(baseline["snapshot"])
+    require(not schema_error(sv,st),"Phase 3 bridge snapshot invalid")
+    equal(st["revision"],0,"Phase 4 bridge initial revision")
+    equal(st["safety_epoch"],1,"Phase 4 bridge initial epoch")
+    equal(st["accounting_status"],"RECONCILED","Phase 3 bridge accounting status")
+    derived=copy.deepcopy(st)
+    derived.update(battery_energy_mj=b,safety_reserve_mj=r,allocations=[
+        dict(task_id=task["task_id"],attempt_id=task["attempt_id"],allocation_id=aid,
+             admission_commit_id=ad["admission_commit_id"],execution_plan_ref=ad["execution_plan_ref"],
+             status="ACTIVE",granted_mj=granted,consumed_mj=consumed,released_mj=0,unspent_mj=c)])
+    equal(derive(derived),st,"Phase 3 bridge independent snapshot")
+    binding=dict(verification_record_ref=vr["record_id"],task_id=vr["task_id"],attempt_id=vr["attempt_id"],
+                 candidate=vr["candidate"],acceptance_spec=vr["acceptance_spec"],verification_outcome="PASSED",
+                 authorization_ref=vr["authorization_ref"],allocation_id=aid,
+                 safety_epoch=1,ledger_revision=0,acceptance_committed=False)
+    equal(baseline["verification_binding"],binding,"Phase 3 logical epoch binding")
+    return st,binding
+
+
+class CutoffCase:
+    def __init__(self, baseline, baselines, phase3, phase3_schemas, ev,sv):
+        self.ev,self.sv=ev,sv
+        self.control=copy.deepcopy(baseline["controller"])
+        self.source_ledger=None
+        self.verification=None
+        self.snapshot_id=None
+        self.history={}
+        kind=baseline["kind"]
+        if kind=="SHARED_PREFIX":
+            rev=integer(baseline["committed_revision"],"shared prefix revision")
+            require(rev in baselines,"missing shared prefix")
+            self.source_ledger=copy.deepcopy(baselines[rev])
+            self.s=copy.deepcopy(self.source_ledger.s)
+            self.history=copy.deepcopy(self.source_ledger.history)
+            self.snapshot_id=self.source_ledger.snapshot_id
+            equal(self.s,baseline["expected_snapshot"],"shared prefix snapshot")
+            equal(self.control["task_states"],self.source_ledger.task_map("state"),"shared prefix task states")
+            equal(self.control["ordinary_permission"],self.source_ledger.task_map("permission"),"shared prefix permission")
+            equal(self.control["operating_mode"],self.source_ledger.ctrl["operating_mode"],"shared prefix mode")
+        elif kind=="PHASE3_BRIDGE":
+            self.s,self.verification=bridge_phase3(baseline,phase3,phase3_schemas,sv)
+            self.snapshot_id=baseline["initial_snapshot_id"]
+            equal(self.control["task_states"],{self.verification["task_id"]:"VERIFYING"},"bridged task state")
+            equal(self.control["ordinary_permission"],{self.verification["task_id"]:True},"bridged permissions")
+            equal(self.control["operating_mode"],"ECO_REUSE","bridged mode")
+        elif kind=="EXPLICIT_INITIAL":
+            self.s=copy.deepcopy(baseline["snapshot"]);self.snapshot_id=baseline["initial_snapshot_id"]
+            equal(self.s["revision"],0,"matrix initial revision")
+            equal(self.s["allocations"],[],"matrix initial allocations")
+            equal(self.control["task_states"],{},"matrix tasks")
+            equal(self.control["ordinary_permission"],{},"matrix permissions")
+        else:raise ValidationFailure("unknown emergency baseline "+kind)
+        require(not schema_error(sv,self.s),"initial emergency snapshot invalid")
+        equal(derive(copy.deepcopy(self.s)),self.s,"initial emergency balances")
+        equal(self.control["safety_epoch"],self.s["safety_epoch"],"initial effective epoch")
+        require(self.control["operating_mode"] in HALT_MODES,"invalid source mode")
+        equal(self.control["admission_gate_open"],self.control["operating_mode"] in ACTIVE_MODES,"initial admission gate")
+        for k,value in {"emergency_stop_requested":False,"emergency_latched":False,"safety_telemetry_valid":True,
+                        "power_safe":True,"thermal_safe":True,"accepted_results":0}.items():
+            equal(self.control[k],value,"initial "+k)
+        equal(self.control["telemetry_status"],"VALID","initial telemetry")
+        require(type(self.control["soc_percent"]) is int and 10<self.control["soc_percent"]<=100,"initial SOC")
+        require(self.s["battery_energy_mj"]>self.s["safety_reserve_mj"] and not self.s["deficit_mj"],"baseline not safe")
+        self.last_seq=0
+        self.cutoff_seq=None
+        self.prepared=None
+        self.ticket=None
+        self.booked=set()
+        self.uncertainty_ref=None
+        self.accepted=0
+
+    def fingerprint(self):
+        return canonical(dict(snapshot=self.s,control=self.control,history=self.history,prepared=self.prepared,
+                              ticket=self.ticket,booked=sorted(self.booked),uncertainty=self.uncertainty_ref,
+                              accepted=self.accepted,cutoff_seq=self.cutoff_seq))
+
+    def sequence(self,seq):
+        equal(integer(seq,"control sequence",1),self.last_seq+1,"contiguous control order")
+        self.last_seq=seq
+
+    def prepare_admission(self,step):
+        require(self.source_ledger is not None and self.cutoff_seq is None,"no currently valid admission prefix")
+        trial=copy.deepcopy(self.source_ledger)
+        e=step["proposal_event"]
+        equal(trial.apply(e,step["evidence"]),"COMMIT","prepared proposal would be eligible")
+        self.prepared=dict(step_id=step["step_id"],operation="RESERVE",task_id=e["task_id"],
+                           attempt_id=e["attempt_id"],execution_plan_ref=e["execution_plan_ref"],
+                           authorization_ref=e["authorization_ref"],requested_energy_mj=e["amount_mj"],
+                           safety_epoch=e["safety_epoch"],previous_revision=e["previous_revision"])
+        equal(self.s,self.source_ledger.s,"preflight cannot mutate ledger")
+
+    def prepare_acceptance(self,step):
+        require(self.verification is not None and self.cutoff_seq is None,"missing current historical result")
+        equal(step["inputs"],self.verification,"acceptance preparation binding")
+        require(self.control["ordinary_permission"][self.verification["task_id"]] and
+                self.control["task_states"][self.verification["task_id"]]=="VERIFYING","acceptance precondition")
+        self.prepared=dict(step_id=step["step_id"],operation="ACCEPT_RESULT",**self.verification)
+
+    def dispatch(self,step):
+        q=step["inputs"]
+        require(self.source_ledger is not None and self.cutoff_seq is None and self.ticket is None,"dispatch precondition")
+        equal(q["dispatch_control_sequence"],self.last_seq,"dispatch logical sequence")
+        equal(q["dispatch_revision"],self.s["revision"],"dispatch ledger revision")
+        equal(q["dispatch_safety_epoch"],self.s["safety_epoch"],"dispatch epoch")
+        bound=integer(q["authorized_step_bound_mj"],"dispatch bound",1)
+        self.source_ledger.dispatch_guard(q,bound,bound)
+        require(isinstance(q["dispatch_ref"],str) and bool(q["dispatch_ref"]),"dispatch identity")
+        self.ticket=copy.deepcopy(q)
+
+    def cutoff(self,step):
+        q=step["inputs"]
+        require(self.cutoff_seq is None,"duplicate cutoff in independent case")
+        for k,value in {"emergency_stop_requested":True,"immediate_cutoff_required":True,
+                        "checkpoint_available":False,"checkpoint_policy_permitted":False,
+                        "ledger_lock_available":False,"audit_sink_available":False}.items():
+            equal(q[k],value,"cutoff test input "+k)
+        # The emergency request itself is a mandatory halt trigger. No ledger
+        # event, permission acquisition, checkpoint, audit, or lock is attempted.
+        before=copy.deepcopy(self.s)
+        self.control.update(emergency_stop_requested=True,emergency_latched=True,
+                            admission_gate_open=False,ordinary_permission={k:False for k in self.control["ordinary_permission"]},
+                            operating_mode="SLEEP_HALT",upward_eligible_since_ms=None,recovery_eligible_since_ms=None)
+        self.s["safety_epoch"]+=1
+        integer(self.s["safety_epoch"],"effective epoch")
+        self.control["safety_epoch"]=self.s["safety_epoch"]
+        self.cutoff_seq=self.last_seq
+        equal({k:v for k,v in self.s.items() if k!="safety_epoch"},{k:v for k,v in before.items() if k!="safety_epoch"},"cutoff leaves ledger unchanged")
+        equal(step["expected"],dict(transition_reason="HALT_REQUIRED",halt_causes=["EMERGENCY_STOP_REQUESTED"],
+              operating_mode=self.control["operating_mode"],safety_epoch=self.s["safety_epoch"],emergency_latched=True,
+              admission_gate_open=False,ordinary_permission=self.control["ordinary_permission"],
+              task_states=self.control["task_states"],upward_eligible_since_ms=None,recovery_eligible_since_ms=None,
+              logical_cutoff_initiated=True,checkpoint_attempted=False,accepted_results=self.accepted,
+              ledger_revision_unchanged=True,snapshot=self.s),"derived cutoff result")
+
+    def deny_proposal(self,q):
+        guard(q.get("ledger_id")==self.s["ledger_id"],"LEDGER_ID_MISMATCH","ledger identity")
+        guard(q.get("previous_revision")==self.s["revision"],"STALE_LEDGER_REVISION","revision")
+        require(self.cutoff_seq is not None,"proposal must follow cutoff")
+        op=q["operation"]
+        if op in ("RESERVE","ACCEPT_RESULT"):
+            require(self.prepared is not None and self.prepared["operation"]==op,"missing prepared operation")
+            equal(q["prepared_step_ref"],self.prepared["step_id"],"prepared step binding")
+            for k in ("task_id","attempt_id","authorization_ref","safety_epoch"):
+                equal(q[k],self.prepared[k],"prepared "+k)
+            if op=="RESERVE":
+                for k in ("execution_plan_ref","requested_energy_mj","previous_revision"):
+                    equal(q[k],self.prepared[k],"prepared admission "+k)
+            else:
+                for k in ("candidate","acceptance_spec","verification_record_ref","allocation_id"):
+                    equal(q[k],self.prepared[k],"prepared acceptance "+k)
+                require(all(q[k]==self.s["allocations"][0][k] for k in ALLOCATION_KEYS),"acceptance allocation binding")
+            guard(q["safety_epoch"]==self.s["safety_epoch"],"STALE_SAFETY_EPOCH","prepared authority invalidated")
+            guard(self.control["operating_mode"]!="SLEEP_HALT","MANDATORY_HALT","halt prohibits acceptance/admission")
+        elif op=="DISPATCH":
+            guard(q["safety_epoch"]==self.s["safety_epoch"],"STALE_SAFETY_EPOCH","dispatch epoch")
+            require(self.ticket is not None and all(q[k]==self.ticket[k] for k in ALLOCATION_KEYS),"new dispatch task binding")
+            integer(q["authorized_step_bound_mj"],"proposed dispatch bound",1)
+            guard(self.control["operating_mode"]!="SLEEP_HALT","MANDATORY_HALT","no dispatch after cutoff")
+        elif op=="RELEASE":
+            require(self.ticket is not None and all(q[k]==self.ticket[k] for k in ALLOCATION_KEYS),"release task binding")
+            equal(q["unresolved_observation_ref"],self.uncertainty_ref,"unresolved observation identity")
+            equal(q["amount_mj"],self.s["allocations"][0]["unspent_mj"],"proposed release exact remaining allocation")
+            guard(self.s["accounting_status"]=="RECONCILED","RECONCILIATION_REQUIRED","unresolved consumption must not be released")
+        else: raise ValidationFailure("unsupported emergency proposal")
+        return "PERMIT"
+
+    def apply(self,e,proof):
+        err=schema_error(self.ev,e)
+        guard(err is None,"SCHEMA_INVALID",err or "")
+        eid=e["event_id"]
+        if eid in self.history:
+            guard(canonical(e)==canonical(self.history[eid]),"CONFLICTING_EVENT_ID","event ID conflict")
+            return "RETURN_ORIGINAL_DECISION"
+        for k in ("ledger_id","accounting_boundary_id","accounting_mode","safety_epoch"):
+            equal(e[k],self.s[k],"emergency event "+k)
+        equal(e["controller_id"],"fixture-controller","controller identity")
+        equal(e["previous_revision"],self.s["revision"],"event previous revision")
+        equal(e["resulting_revision"],self.s["revision"]+1,"event next revision")
+        equal(e["sequence"],self.s["revision"]+1,"event sequence")
+        equal(e["previous_event_ref"],next(reversed(self.history),None),"event predecessor")
+        if not self.history:equal(e["initial_snapshot_ref"],self.snapshot_id,"bridge first event binding")
+        equal(e["evidence_refs"],[proof["evidence_id"]],"event evidence identity")
+        require(not any(proof["evidence_id"] in x["evidence_refs"] for x in self.history.values()),
+                "evidence replay under new event ID")
+        require(self.control["operating_mode"]=="SLEEP_HALT" and self.cutoff_seq is not None and
+                not any(self.control["ordinary_permission"].values()),"post-cutoff accounting only")
+        trial=copy.deepcopy(self)
+        trial.apply_delta(e,proof)
+        trial.s["revision"]+=1
+        derive(trial.s)
+        require(not schema_error(trial.sv,trial.s),"derived post-cutoff snapshot invalid")
+        equal(trial.s,e["resulting_snapshot"],"post-cutoff independent snapshot")
+        trial.history[eid]=copy.deepcopy(e)
+        self.__dict__.update(trial.__dict__)
+        return "COMMIT"
+
+    def apply_delta(self,e,proof):
+        op,q=e["operation"],e["amount_mj"]
+        if op=="CONSUME":
+            require(self.ticket is not None,"missing independent pre-cutoff ticket")
+            t=self.ticket
+            equal(e["consumption_context"],"PRE_CUTOFF_RECONCILIATION","accounting context")
+            equal(proof["evidence_type"],"PRE_CUTOFF_CONSUMPTION_INPUT","consumption evidence type")
+            for k in t:equal(proof[k],t[k],"dispatch proof "+k)
+            for k in ALLOCATION_KEYS:equal(e[k],t[k],"dispatch binding "+k)
+            equal(e["authorization_ref"],t["authorization_ref"],"historical authorization")
+            equal(e["dispatch_ref"],t["dispatch_ref"],"dispatch identity")
+            equal(e["dispatch_safety_epoch"],t["dispatch_safety_epoch"],"historical epoch")
+            require(t["dispatch_control_sequence"]<self.cutoff_seq<self.last_seq and
+                    t["dispatch_safety_epoch"]<self.s["safety_epoch"],"not dispatched before cutoff")
+            equal(proof["cutoff_control_sequence"],self.cutoff_seq,"cutoff binding")
+            equal(proof["report_control_sequence"],self.last_seq,"report order")
+            for k in ("reported_after_cutoff","actual_dispatch_occurred","actual_consumption_known"):
+                equal(proof[k],True,"consumption condition "+k)
+            equal(proof["actual_consumption_mj"],q,"actual consumption")
+            require(t["dispatch_ref"] not in self.booked and q<=t["authorized_step_bound_mj"],"duplicate or over-bound consumption")
+            a=self.s["allocations"][0]
+            require(all(a[k]==t[k] for k in ALLOCATION_KEYS) and q<=a["unspent_mj"] and
+                    self.s["battery_energy_mj"]-q>=self.s["safety_reserve_mj"],"historical consumption outside allocation or reserve")
+            self.s["battery_energy_mj"]-=q;a["consumed_mj"]+=q;a["unspent_mj"]-=q
+            self.booked.add(t["dispatch_ref"])
+        elif op=="MARK_UNCERTAIN":
+            require(self.ticket is not None,"missing dispatch ticket for uncertain consumption")
+            equal(proof["evidence_type"],"ACCOUNTING_UNCERTAINTY_INPUT","uncertainty evidence type")
+            for k in self.ticket:equal(proof[k],self.ticket[k],"uncertainty dispatch proof "+k)
+            require(self.ticket["dispatch_control_sequence"]<self.cutoff_seq<self.last_seq,"uncertainty temporal boundary")
+            equal(proof["actual_dispatch_occurred"],True,"historical dispatch")
+            equal(proof["actual_consumption_known"],False,"consumption unknown")
+            equal(proof["accounting_revision"],self.s["revision"],"uncertainty revision")
+            require(self.ticket["dispatch_ref"] not in self.booked and self.uncertainty_ref is None,"duplicate uncertainty")
+            ref=proof["unresolved_observation_ref"]
+            require(isinstance(ref,str) and bool(ref.strip()),"missing uncertainty identity")
+            self.uncertainty_ref=ref;self.s["accounting_status"]="UNCERTAIN"
+        elif op=="RELEASE":
+            require(self.s["accounting_status"]=="RECONCILED" and self.uncertainty_ref is None,"unresolved consumption")
+            equal(proof["evidence_type"],"LIFECYCLE_DISPOSITION_INPUT","release evidence type")
+            a=self.s["allocations"][0]
+            require(all(e[k]==a[k] for k in ALLOCATION_KEYS),"release allocation identity")
+            for k in ("task_id","attempt_id"):equal(proof[k],a[k],"release "+k)
+            expected_auth=self.verification["authorization_ref"] if self.verification else self.ticket["authorization_ref"]
+            equal(proof["authorization_ref"],expected_auth,"release authority")
+            equal(e["lifecycle_transition_ref"],proof["evidence_id"],"disposition link")
+            equal(proof["task_state_before"],self.control["task_states"][a["task_id"]],"release lifecycle source")
+            equal(proof["task_state_after"],"HOLD","release lifecycle target")
+            equal(proof["unresolved_consumption"],False,"release known consumption")
+            if self.ticket:require(self.ticket["dispatch_ref"] in self.booked,"pre-cutoff dispatch must be accounted before release")
+            equal(proof["known_consumption_mj"],a["consumed_mj"],"actual cumulative consumption")
+            equal(proof["requested_release_mj"],q,"release request")
+            equal(q,a["unspent_mj"],"exact unreleased allocation")
+            a["released_mj"]+=q;a["unspent_mj"]-=q;a["status"]="CLOSED"
+            self.control["task_states"][a["task_id"]]="HOLD"
+        else:raise ValidationFailure("unexpected post-cutoff accounting op "+op)
+
+
+def validate_emergency(fixture,baselines,phase3,phase3_schemas,ev,sv):
+    equal(fixture["schema_version"],"0.1.0","emergency fixture version")
+    equal(fixture["event_schema"],SCHEMA_PATH,"emergency event schema")
+    equal(fixture["shared_baseline_fixture"],SHARED_PATH,"shared baseline source")
+    equal(fixture["phase3_baseline_fixture"],PHASE3_EMERGENCY_PATH,"Phase 3 baseline source")
+    equal(fixture["profile"],"PHASE4_SIMULATED_RELEASE_ON_HOLD","emergency profile")
+    cases=fixture["cases"]
+    equal([c["case_id"] for c in cases],[f"ES-{n:02d}" for n in range(1,10)],"mandatory emergency cases")
+    contracts={
+        **{f"ES-{n:02d}":[("SAFETY_CUTOFF",None)] for n in range(1,6)},
+        "ES-06":[("PREPARE_ADMISSION",None),("SAFETY_CUTOFF",None),("REJECTED_PROPOSAL","STALE_SAFETY_EPOCH")],
+        "ES-07":[("PREPARE_ACCEPTANCE",None),("SAFETY_CUTOFF",None),("REJECTED_PROPOSAL","STALE_SAFETY_EPOCH"),("COMMITTED_EVENT","RELEASE")],
+        "ES-08":[("PRE_CUTOFF_DISPATCH",None),("SAFETY_CUTOFF",None),("REJECTED_PROPOSAL","MANDATORY_HALT"),("COMMITTED_EVENT","CONSUME"),("IDENTICAL_RETRY",None),("COMMITTED_EVENT","RELEASE")],
+        "ES-09":[("PRE_CUTOFF_DISPATCH",None),("SAFETY_CUTOFF",None),("COMMITTED_EVENT","MARK_UNCERTAIN"),("REJECTED_PROPOSAL","RECONCILIATION_REQUIRED")],
+    }
+    count=0
+    for case in cases:
+        cid=case["case_id"];h=CutoffCase(case["baseline"],baselines,phase3,phase3_schemas,ev,sv)
+        n=int(cid[-2:])
+        if n<=5:equal(h.control["operating_mode"],HALT_MODES[n-1],cid+" source mode")
+        equal(len(case["steps"]),len(contracts[cid]),cid+" step coverage")
+        for step,(kind,detail) in zip(case["steps"],contracts[cid]):
+            equal(step["kind"],kind,cid+" step kind")
+            h.sequence(step["inputs"]["control_sequence"] if kind=="SAFETY_CUTOFF" else step["control_sequence"])
+            ex=step["expected"];sid=step["step_id"]
+            if kind=="SAFETY_CUTOFF":
+                h.cutoff(step)
+            elif kind in ("PREPARE_ADMISSION","PREPARE_ACCEPTANCE","PRE_CUTOFF_DISPATCH"):
+                before=copy.deepcopy(h.s)
+                if kind=="PREPARE_ADMISSION":h.prepare_admission(step)
+                elif kind=="PREPARE_ACCEPTANCE":h.prepare_acceptance(step)
+                else:h.dispatch(step)
+                equal(h.s,before,sid+" no ledger commit")
+                equal(ex["snapshot"],h.s,sid+" expected snapshot")
+                equal(ex["decision"],"DISPATCH_PERMITTED" if kind=="PRE_CUTOFF_DISPATCH" else "ELIGIBLE_NOT_COMMITTED",sid+" expected decision")
+            elif kind=="REJECTED_PROPOSAL":
+                before=h.fingerprint()
+                dec,code,_=expected_denial(lambda:h.deny_proposal(step["proposal"]))
+                equal((dec,code),("DENY",detail),sid+" derived denial")
+                equal((ex["decision"],ex["violation_code"]),("DENY",detail),sid+" fixture denial")
+                equal(h.fingerprint(),before,sid+" no mutation")
+                equal(ex["snapshot"],h.s,sid+" expected snapshot")
+                equal(ex["ordinary_permission_change"],False,sid+" expected permission")
+                if "reconciliation_pending" in ex:
+                    equal(ex["reconciliation_pending"],h.uncertainty_ref is not None,sid+" reconciliation pending")
+                    equal(ex["ordinary_permission"],h.control["ordinary_permission"],sid+" permissions revoked")
+            elif kind=="COMMITTED_EVENT":
+                equal(step["event"]["operation"],detail,sid+" required operation")
+                equal(h.apply(step["event"],step["evidence"]),"COMMIT",sid+" derived commit")
+                equal(ex["decision"],"COMMIT",sid+" expected commit")
+                equal(ex["ordinary_permission"],h.control["ordinary_permission"],sid+" permission")
+                equal(ex["task_states"],h.control["task_states"],sid+" disposition")
+            elif kind=="IDENTICAL_RETRY":
+                before=h.fingerprint()
+                equal(h.apply(step["event"],step["evidence"]),"RETURN_ORIGINAL_DECISION",sid+" retry")
+                equal(ex["decision"],"RETURN_ORIGINAL_DECISION",sid+" expected retry")
+                equal(h.fingerprint(),before,sid+" zero duplicate effect")
+                equal(ex["snapshot"],h.s,sid+" expected snapshot")
+            if "accepted_results" in ex:equal(ex["accepted_results"],h.accepted,sid+" no acceptance")
+            count+=1
+            print(f"[PASS] {sid} {kind}" + (f" {detail}" if detail else ""))
+        require(h.control["operating_mode"]=="SLEEP_HALT" and h.control["emergency_latched"] and
+                not h.control["admission_gate_open"] and not any(h.control["ordinary_permission"].values()),cid+" halted final permissions")
+        if cid=="ES-08":
+            equal((h.s["battery_energy_mj"],h.s["committed_mj"],h.s["revision"]),(900,0,3),"delayed accounting final balances")
+        if cid=="ES-09":
+            equal((h.s["accounting_status"],h.s["battery_energy_mj"],h.s["committed_mj"]),("UNCERTAIN",1000,500),"unknown consumption remains unresolved")
+    equal(count,22,"emergency step count")
+    print("[PASS] emergency cutoff, safety epoch, and delayed accounting: 9 cases / 22 steps")
+
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=Path(__file__).resolve().parent.parent,
@@ -853,7 +1272,15 @@ def main(argv=None):
         validate_invalid(invalid,baselines,proofs,ev)
         reconciliation = read_json(args.root/RECONCILIATION_PATH)
         validate_reconciliation(reconciliation,ev,sv)
-        print("[PASS] Scoped accounting fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps")
+        phase3=read_json(args.root/PHASE3_EMERGENCY_PATH)
+        phase3_schemas={}
+        for name in PHASE3_SCHEMAS:
+            phase3_schema=read_json(args.root/name)
+            Draft202012Validator.check_schema(phase3_schema)
+            phase3_schemas[name]=StrictValidator(phase3_schema,format_checker=FORMATS)
+        emergency=read_json(args.root/EMERGENCY_PATH)
+        validate_emergency(emergency,baselines,phase3,phase3_schemas,ev,sv)
+        print("[PASS] Scoped fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps + 22 emergency steps")
         print("[COVERED] " + ", ".join(sorted(COVERED)))
         print("[PARTIAL] " + ", ".join(sorted(PARTIAL)))
         print("[PENDING] " + ", ".join(sorted(ALL_CASES - COVERED - PARTIAL)))
@@ -873,3 +1300,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
