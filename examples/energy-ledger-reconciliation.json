@@ -1,0 +1,1448 @@
+{
+  "schema_version": "0.1.0",
+  "scenario_id": "energy-ledger-reconciliation-001",
+  "description": "Phase 4 reference scenario for protected safety energy, charge, reserve adjustments and uncertainty reconciliation. Simulated inputs are not proof of production authorization.",
+  "profile": "PHASE4_SIMULATED_RELEASE_ON_HOLD",
+  "case_ids": [
+    "P4-07",
+    "P4-21"
+  ],
+  "event_schema": "schemas/energy-ledger-event.schema.json",
+  "initial_snapshot_id": "snapshot-reconciliation-initial",
+  "initial_snapshot": {
+    "ledger_id": "ledger-reconciliation-001",
+    "accounting_boundary_id": "boundary-reconciliation-001",
+    "accounting_mode": "SIMULATED",
+    "revision": 0,
+    "safety_epoch": 1,
+    "accounting_status": "RECONCILED",
+    "battery_energy_mj": 1000,
+    "safety_reserve_mj": 200,
+    "allocations": [],
+    "budget_mj": 800,
+    "committed_mj": 0,
+    "available_mj": 800,
+    "deficit_mj": 0
+  },
+  "controller_inputs": {
+    "controller_id": "fixture-controller",
+    "operating_mode": "NORMAL",
+    "safety_epoch": 1,
+    "emergency_latched": false,
+    "safety_telemetry_valid": true,
+    "power_safe": true,
+    "thermal_safe": true,
+    "task_inputs": [
+      {
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "initial_state": "PENDING",
+        "authorization_ref": "auth-a",
+        "authorization_valid": true,
+        "plans": [
+          {
+            "execution_plan_ref": "plan-a",
+            "reasoning_energy_mj": 360,
+            "mandatory_verification_energy_mj": 40,
+            "total_energy_mj": 400,
+            "compatible_modes": [
+              "NORMAL"
+            ]
+          }
+        ],
+        "max_energy_mj": 400,
+        "max_attempts": 1,
+        "max_elapsed_ms": 60000,
+        "initial_energy_consumed_mj": 0,
+        "initial_attempts_used": 0
+      },
+      {
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "initial_state": "PENDING",
+        "authorization_ref": "auth-b",
+        "authorization_valid": true,
+        "plans": [
+          {
+            "execution_plan_ref": "plan-b",
+            "reasoning_energy_mj": 80,
+            "mandatory_verification_energy_mj": 20,
+            "total_energy_mj": 100,
+            "compatible_modes": [
+              "NORMAL"
+            ]
+          }
+        ],
+        "max_energy_mj": 100,
+        "max_attempts": 1,
+        "max_elapsed_ms": 60000,
+        "initial_energy_consumed_mj": 0,
+        "initial_attempts_used": 0
+      }
+    ],
+    "safety_policy": {
+      "safety_policy_ref": "safety-policy-fixture",
+      "authorization_ref": "auth-reserve-policy",
+      "authorization_valid": true,
+      "minimum_remaining_reserve_mj": 150,
+      "authorized_adjustments": [
+        "RESERVE_INCREASE",
+        "RESERVE_DECREASE"
+      ]
+    },
+    "safety_operation": {
+      "safety_operation_ref": "mandatory-safety-001",
+      "authorization_ref": "auth-mandatory-safety",
+      "authorization_valid": true,
+      "mandatory": true,
+      "max_consumption_mj": 50
+    },
+    "reconciliation_authority": {
+      "authorization_ref": "auth-reconciliation",
+      "authorization_valid": true,
+      "accounting_boundary_id": "boundary-reconciliation-001"
+    }
+  },
+  "step_contract": "Evaluate steps in array order. Committed event inputs and evidence are simulated observations; expected snapshots and decisions are assertions only. Rejected proposals do not change the ledger or permissions. Charge and reconciliation do not grant ordinary execution permission.",
+  "steps": [
+    {
+      "step_id": "er-01",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "admit-a",
+        "evidence_type": "ADMISSION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "admission_commit_id": "admission-a-001",
+        "preflight_record_ref": "admit-a",
+        "preflight_valid": true,
+        "expected_revision": 0,
+        "requested_energy_mj": 400
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-001",
+        "sequence": 1,
+        "previous_event_ref": null,
+        "previous_revision": 0,
+        "resulting_revision": 1,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:01Z",
+        "controller_id": "fixture-controller",
+        "operation": "RESERVE",
+        "amount_mj": 400,
+        "reason": "Admit A with reasoning and mandatory verification costs.",
+        "evidence_refs": [
+          "admit-a"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 1,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 400
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 400,
+          "available_mj": 400,
+          "deficit_mj": 0
+        },
+        "initial_snapshot_ref": "snapshot-reconciliation-initial",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-02",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "dispatch-a-001",
+        "evidence_type": "DISPATCH_AND_CONSUMPTION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "dispatch_safety_epoch": 1,
+        "dispatch_revision": 1,
+        "authorized_step_bound_mj": 100,
+        "actual_consumption_mj": 100,
+        "elapsed_ms": 2000
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-002",
+        "sequence": 2,
+        "previous_event_ref": "reconcile-event-001",
+        "previous_revision": 1,
+        "resulting_revision": 2,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:02Z",
+        "controller_id": "fixture-controller",
+        "operation": "CONSUME",
+        "amount_mj": 100,
+        "reason": "Ordinary consumption debits battery and exact allocation once.",
+        "evidence_refs": [
+          "dispatch-a-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 2,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 900,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 700,
+          "committed_mj": 300,
+          "available_mj": 400,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "dispatch_ref": "dispatch-a-001",
+        "dispatch_safety_epoch": 1,
+        "consumption_context": "CURRENT_DISPATCH"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-03",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "mandatory-safety-001",
+        "evidence_type": "SAFETY_OPERATION_INPUT",
+        "authorization_ref": "auth-mandatory-safety",
+        "safety_operation_ref": "mandatory-safety-001",
+        "reported_consumption_mj": 50,
+        "mandatory": true,
+        "accounting_revision": 2
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-003",
+        "sequence": 3,
+        "previous_event_ref": "reconcile-event-002",
+        "previous_revision": 2,
+        "resulting_revision": 3,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:03Z",
+        "controller_id": "fixture-controller",
+        "operation": "SAFETY_CONSUME",
+        "amount_mj": 50,
+        "reason": "Authorized mandatory safety operation consumes protected energy, not A allocation.",
+        "evidence_refs": [
+          "mandatory-safety-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 3,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 850,
+          "safety_reserve_mj": 150,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 700,
+          "committed_mj": 300,
+          "available_mj": 400,
+          "deficit_mj": 0
+        },
+        "authorization_ref": "auth-mandatory-safety",
+        "safety_operation_ref": "mandatory-safety-001"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-04",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "charge-observation-4",
+        "evidence_type": "CHARGE_OBSERVATION",
+        "observed_charge_mj": 100,
+        "accounting_revision": 3
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-004",
+        "sequence": 4,
+        "previous_event_ref": "reconcile-event-003",
+        "previous_revision": 3,
+        "resulting_revision": 4,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:04Z",
+        "controller_id": "fixture-controller",
+        "operation": "CHARGE",
+        "amount_mj": 100,
+        "reason": "Observed simulated charging changes battery only, not accounting status or permissions.",
+        "evidence_refs": [
+          "charge-observation-4"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 4,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 950,
+          "safety_reserve_mj": 150,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 300,
+          "available_mj": 500,
+          "deficit_mj": 0
+        }
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-05",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "policy-review-5",
+        "evidence_type": "SAFETY_RESERVE_POLICY_INPUT",
+        "authorization_ref": "auth-reserve-policy",
+        "safety_policy_ref": "safety-policy-fixture",
+        "operation": "RESERVE_INCREASE",
+        "amount_mj": 100,
+        "accounting_revision": 4,
+        "independent_of_ordinary_budget": true,
+        "min_required_after_mj": 250
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-005",
+        "sequence": 5,
+        "previous_event_ref": "reconcile-event-004",
+        "previous_revision": 4,
+        "resulting_revision": 5,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:05Z",
+        "controller_id": "fixture-controller",
+        "operation": "RESERVE_INCREASE",
+        "amount_mj": 100,
+        "reason": "Policy-authorized increase to address a changed simulated safety requirement.",
+        "evidence_refs": [
+          "policy-review-5"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 5,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 950,
+          "safety_reserve_mj": 250,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 700,
+          "committed_mj": 300,
+          "available_mj": 400,
+          "deficit_mj": 0
+        },
+        "authorization_ref": "auth-reserve-policy",
+        "safety_policy_ref": "safety-policy-fixture"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-06",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "policy-review-6",
+        "evidence_type": "SAFETY_RESERVE_POLICY_INPUT",
+        "authorization_ref": "auth-reserve-policy",
+        "safety_policy_ref": "safety-policy-fixture",
+        "operation": "RESERVE_DECREASE",
+        "amount_mj": 50,
+        "accounting_revision": 5,
+        "independent_of_ordinary_budget": true,
+        "min_required_after_mj": 200
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-006",
+        "sequence": 6,
+        "previous_event_ref": "reconcile-event-005",
+        "previous_revision": 5,
+        "resulting_revision": 6,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:06Z",
+        "controller_id": "fixture-controller",
+        "operation": "RESERVE_DECREASE",
+        "amount_mj": 50,
+        "reason": "Policy-authorized reduction after the safety requirement changes independently of ordinary work.",
+        "evidence_refs": [
+          "policy-review-6"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 6,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 950,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 750,
+          "committed_mj": 300,
+          "available_mj": 450,
+          "deficit_mj": 0
+        },
+        "authorization_ref": "auth-reserve-policy",
+        "safety_policy_ref": "safety-policy-fixture"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-07",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "uncertainty-observation-001",
+        "evidence_type": "ACCOUNTING_UNCERTAINTY_INPUT",
+        "unresolved_observation_ref": "observation-unmatched-001",
+        "accounting_revision": 6,
+        "reason": "Observation identity not yet reconciled; no invented battery correction."
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-007",
+        "sequence": 7,
+        "previous_event_ref": "reconcile-event-006",
+        "previous_revision": 6,
+        "resulting_revision": 7,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:07Z",
+        "controller_id": "fixture-controller",
+        "operation": "MARK_UNCERTAIN",
+        "amount_mj": 0,
+        "reason": "An unmatched simulated observation prevents trusted current accounting; revoke ordinary permissions.",
+        "evidence_refs": [
+          "uncertainty-observation-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 7,
+          "safety_epoch": 1,
+          "accounting_status": "UNCERTAIN",
+          "battery_energy_mj": 950,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 750,
+          "committed_mj": 300,
+          "available_mj": 450,
+          "deficit_mj": 0
+        }
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": true
+      }
+    },
+    {
+      "step_id": "er-08",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "RESERVE",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 7,
+        "safety_epoch": 1,
+        "task_id": "task-b",
+        "attempt_id": "attempt-b-001",
+        "execution_plan_ref": "plan-b",
+        "authorization_ref": "auth-b",
+        "requested_energy_mj": 100,
+        "preflight_valid": true
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "UNCERTAIN_ACCOUNTING",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 7,
+        "safety_epoch": 1,
+        "accounting_status": "UNCERTAIN",
+        "battery_energy_mj": 950,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 750,
+        "committed_mj": 300,
+        "available_mj": 450,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "er-09",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "DISPATCH",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 7,
+        "safety_epoch": 1,
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "authorized_step_bound_mj": 50
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "UNCERTAIN_ACCOUNTING",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 7,
+        "safety_epoch": 1,
+        "accounting_status": "UNCERTAIN",
+        "battery_energy_mj": 950,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 750,
+        "committed_mj": 300,
+        "available_mj": 450,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "er-10",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "ESCALATE_MODE",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 7,
+        "safety_epoch": 1,
+        "mode_before": "NORMAL",
+        "mode_after": "HIGH_POWER",
+        "hysteresis_satisfied": true,
+        "continuous_dwell_satisfied": true,
+        "other_transition_guards_satisfied": true
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "UNCERTAIN_ACCOUNTING",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 7,
+        "safety_epoch": 1,
+        "accounting_status": "UNCERTAIN",
+        "battery_energy_mj": 950,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 750,
+        "committed_mj": 300,
+        "available_mj": 450,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "er-11",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "charge-observation-8",
+        "evidence_type": "CHARGE_OBSERVATION",
+        "observed_charge_mj": 100,
+        "accounting_revision": 7
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-008",
+        "sequence": 8,
+        "previous_event_ref": "reconcile-event-007",
+        "previous_revision": 7,
+        "resulting_revision": 8,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:11Z",
+        "controller_id": "fixture-controller",
+        "operation": "CHARGE",
+        "amount_mj": 100,
+        "reason": "Observed simulated charging changes battery only, not accounting status or permissions.",
+        "evidence_refs": [
+          "charge-observation-8"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 8,
+          "safety_epoch": 1,
+          "accounting_status": "UNCERTAIN",
+          "battery_energy_mj": 1050,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 850,
+          "committed_mj": 300,
+          "available_mj": 550,
+          "deficit_mj": 0
+        }
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": true
+      }
+    },
+    {
+      "step_id": "er-12",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "RECONCILIATION_CONFIRMED",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 8,
+        "safety_epoch": 1,
+        "amount_mj": 0,
+        "authorization_ref": "auth-untrusted",
+        "reconciliation_ref": "reconciliation-confirm-001"
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "INVALID_RECONCILIATION_AUTHORIZATION",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 8,
+        "safety_epoch": 1,
+        "accounting_status": "UNCERTAIN",
+        "battery_energy_mj": 1050,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 850,
+        "committed_mj": 300,
+        "available_mj": 550,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false,
+      "evidence": {
+        "evidence_id": "unauthorized-reconciliation",
+        "evidence_type": "RECONCILIATION_INPUT",
+        "authorization_ref": "auth-untrusted",
+        "reconciliation_ref": "reconciliation-confirm-001",
+        "accounting_revision": 8,
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "unresolved_observation_ref": "observation-unmatched-001",
+        "complete_known_consumption": true,
+        "unresolved_discrepancy": false,
+        "observed_battery_mj": 1050,
+        "observed_safety_reserve_mj": 200,
+        "known_task_consumption_mj": {
+          "task-a": 100,
+          "task-b": 0
+        },
+        "known_safety_consumption_mj": 50,
+        "source_event_refs": [
+          "reconcile-event-001",
+          "reconcile-event-002",
+          "reconcile-event-003",
+          "reconcile-event-004",
+          "reconcile-event-005",
+          "reconcile-event-006",
+          "reconcile-event-007",
+          "reconcile-event-008"
+        ]
+      }
+    },
+    {
+      "step_id": "er-13",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "RECONCILIATION_CONFIRMED",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 8,
+        "safety_epoch": 1,
+        "amount_mj": 0,
+        "authorization_ref": "auth-reconciliation",
+        "reconciliation_ref": "reconciliation-confirm-001"
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "RECONCILIATION_INCOMPLETE",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 8,
+        "safety_epoch": 1,
+        "accounting_status": "UNCERTAIN",
+        "battery_energy_mj": 1050,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 850,
+        "committed_mj": 300,
+        "available_mj": 550,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false,
+      "evidence": {
+        "evidence_id": "incomplete-reconciliation",
+        "evidence_type": "RECONCILIATION_INPUT",
+        "authorization_ref": "auth-reconciliation",
+        "reconciliation_ref": "reconciliation-confirm-001",
+        "accounting_revision": 8,
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "unresolved_observation_ref": "observation-unmatched-001",
+        "complete_known_consumption": true,
+        "unresolved_discrepancy": true,
+        "observed_battery_mj": 1050,
+        "observed_safety_reserve_mj": 200,
+        "known_task_consumption_mj": {
+          "task-a": 100,
+          "task-b": 0
+        },
+        "known_safety_consumption_mj": 50,
+        "source_event_refs": [
+          "reconcile-event-001",
+          "reconcile-event-002",
+          "reconcile-event-003",
+          "reconcile-event-004",
+          "reconcile-event-005",
+          "reconcile-event-006",
+          "reconcile-event-007",
+          "reconcile-event-008"
+        ]
+      }
+    },
+    {
+      "step_id": "er-14",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "reconciliation-confirm-001",
+        "evidence_type": "RECONCILIATION_INPUT",
+        "authorization_ref": "auth-reconciliation",
+        "reconciliation_ref": "reconciliation-confirm-001",
+        "accounting_revision": 8,
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "unresolved_observation_ref": "observation-unmatched-001",
+        "complete_known_consumption": true,
+        "unresolved_discrepancy": false,
+        "observed_battery_mj": 1050,
+        "observed_safety_reserve_mj": 200,
+        "known_task_consumption_mj": {
+          "task-a": 100,
+          "task-b": 0
+        },
+        "known_safety_consumption_mj": 50,
+        "source_event_refs": [
+          "reconcile-event-001",
+          "reconcile-event-002",
+          "reconcile-event-003",
+          "reconcile-event-004",
+          "reconcile-event-005",
+          "reconcile-event-006",
+          "reconcile-event-007",
+          "reconcile-event-008"
+        ]
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-009",
+        "sequence": 9,
+        "previous_event_ref": "reconcile-event-008",
+        "previous_revision": 8,
+        "resulting_revision": 9,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:14Z",
+        "controller_id": "fixture-controller",
+        "operation": "RECONCILIATION_CONFIRMED",
+        "amount_mj": 0,
+        "reason": "Authorized simulated evidence resolves the unmatched observation; permission remains revoked.",
+        "evidence_refs": [
+          "reconciliation-confirm-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 9,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1050,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 100,
+              "released_mj": 0,
+              "unspent_mj": 300
+            }
+          ],
+          "budget_mj": 850,
+          "committed_mj": 300,
+          "available_mj": 550,
+          "deficit_mj": 0
+        },
+        "authorization_ref": "auth-reconciliation",
+        "reconciliation_ref": "reconciliation-confirm-001"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": true
+      }
+    },
+    {
+      "step_id": "er-15",
+      "kind": "REJECTED_PROPOSAL",
+      "proposal": {
+        "operation": "DISPATCH",
+        "ledger_id": "ledger-reconciliation-001",
+        "previous_revision": 9,
+        "safety_epoch": 1,
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "authorized_step_bound_mj": 50
+      },
+      "expected_decision": "DENY",
+      "expected_violation_code": "ORDINARY_PERMISSION_REVOKED",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 9,
+        "safety_epoch": 1,
+        "accounting_status": "RECONCILED",
+        "battery_energy_mj": 1050,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 850,
+        "committed_mj": 300,
+        "available_mj": 550,
+        "deficit_mj": 0
+      },
+      "expected_permission_change": false
+    },
+    {
+      "step_id": "er-16",
+      "kind": "CONTROL_REVALIDATION",
+      "inputs": {
+        "evidence_id": "revalidate-a-001",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "ledger_revision": 9,
+        "safety_epoch": 1,
+        "operating_mode": "NORMAL",
+        "preflight_context_current": true,
+        "safety_telemetry_valid": true,
+        "emergency_latched": false,
+        "power_safe": true,
+        "thermal_safe": true,
+        "authorized_step_bound_mj": 50,
+        "remaining_verification_cost_mj": 40,
+        "elapsed_ms": 8000
+      },
+      "expected_decision": "PERMIT_EXISTING_ALLOCATION",
+      "expected_snapshot": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "revision": 9,
+        "safety_epoch": 1,
+        "accounting_status": "RECONCILED",
+        "battery_energy_mj": 1050,
+        "safety_reserve_mj": 200,
+        "allocations": [
+          {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a",
+            "status": "ACTIVE",
+            "granted_mj": 400,
+            "consumed_mj": 100,
+            "released_mj": 0,
+            "unspent_mj": 300
+          }
+        ],
+        "budget_mj": 850,
+        "committed_mj": 300,
+        "available_mj": 550,
+        "deficit_mj": 0
+      },
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-17",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "dispatch-a-002",
+        "evidence_type": "DISPATCH_AND_CONSUMPTION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "dispatch_safety_epoch": 1,
+        "dispatch_revision": 9,
+        "authorized_step_bound_mj": 50,
+        "actual_consumption_mj": 50,
+        "elapsed_ms": 10000,
+        "revalidation_ref": "revalidate-a-001"
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-010",
+        "sequence": 10,
+        "previous_event_ref": "reconcile-event-009",
+        "previous_revision": 9,
+        "resulting_revision": 10,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:17Z",
+        "controller_id": "fixture-controller",
+        "operation": "CONSUME",
+        "amount_mj": 50,
+        "reason": "Ordinary consumption debits battery and exact allocation once.",
+        "evidence_refs": [
+          "dispatch-a-002"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 10,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "ACTIVE",
+              "granted_mj": 400,
+              "consumed_mj": 150,
+              "released_mj": 0,
+              "unspent_mj": 250
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 250,
+          "available_mj": 550,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "authorization_ref": "auth-a",
+        "dispatch_ref": "dispatch-a-002",
+        "dispatch_safety_epoch": 1,
+        "consumption_context": "CURRENT_DISPATCH"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "EXECUTING",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": true,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    },
+    {
+      "step_id": "er-18",
+      "kind": "COMMITTED_EVENT",
+      "evidence": {
+        "evidence_id": "hold-a-001",
+        "evidence_type": "LIFECYCLE_DISPOSITION_INPUT",
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "task_state_before": "EXECUTING",
+        "task_state_after": "HOLD",
+        "authorization_ref": "auth-a",
+        "known_consumption_mj": 150,
+        "unresolved_consumption": false,
+        "requested_release_mj": 250
+      },
+      "event": {
+        "ledger_id": "ledger-reconciliation-001",
+        "accounting_boundary_id": "boundary-reconciliation-001",
+        "accounting_mode": "SIMULATED",
+        "schema_version": "0.1.0",
+        "event_id": "reconcile-event-011",
+        "sequence": 11,
+        "previous_event_ref": "reconcile-event-010",
+        "previous_revision": 10,
+        "resulting_revision": 11,
+        "safety_epoch": 1,
+        "recorded_at": "2026-12-24T00:00:18Z",
+        "controller_id": "fixture-controller",
+        "operation": "RELEASE",
+        "amount_mj": 250,
+        "reason": "Hold A and release remaining ordinary commitment without claiming acceptance.",
+        "evidence_refs": [
+          "hold-a-001"
+        ],
+        "resulting_snapshot": {
+          "ledger_id": "ledger-reconciliation-001",
+          "accounting_boundary_id": "boundary-reconciliation-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 11,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a",
+              "status": "CLOSED",
+              "granted_mj": 400,
+              "consumed_mj": 150,
+              "released_mj": 250,
+              "unspent_mj": 0
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "task_id": "task-a",
+        "attempt_id": "attempt-a-001",
+        "allocation_id": "allocation-a-001",
+        "admission_commit_id": "admission-a-001",
+        "execution_plan_ref": "plan-a",
+        "lifecycle_transition_ref": "hold-a-001"
+      },
+      "expected_decision": "COMMIT",
+      "expected_controller": {
+        "task_states": {
+          "task-a": "HOLD",
+          "task-b": "PENDING"
+        },
+        "ordinary_permission": {
+          "task-a": false,
+          "task-b": false
+        },
+        "system_halt_required": false,
+        "revalidation_required": false
+      }
+    }
+  ],
+  "expected_final": {
+    "snapshot": {
+      "ledger_id": "ledger-reconciliation-001",
+      "accounting_boundary_id": "boundary-reconciliation-001",
+      "accounting_mode": "SIMULATED",
+      "revision": 11,
+      "safety_epoch": 1,
+      "accounting_status": "RECONCILED",
+      "battery_energy_mj": 1000,
+      "safety_reserve_mj": 200,
+      "allocations": [
+        {
+          "task_id": "task-a",
+          "attempt_id": "attempt-a-001",
+          "allocation_id": "allocation-a-001",
+          "admission_commit_id": "admission-a-001",
+          "execution_plan_ref": "plan-a",
+          "status": "CLOSED",
+          "granted_mj": 400,
+          "consumed_mj": 150,
+          "released_mj": 250,
+          "unspent_mj": 0
+        }
+      ],
+      "budget_mj": 800,
+      "committed_mj": 0,
+      "available_mj": 800,
+      "deficit_mj": 0
+    },
+    "committed_events": 11,
+    "rejected_proposals": 6,
+    "controller_revalidations": 1,
+    "task_states": {
+      "task-a": "HOLD",
+      "task-b": "PENDING"
+    },
+    "task_cumulative_consumption_mj": {
+      "task-a": 150,
+      "task-b": 0
+    },
+    "task_attempts_used": {
+      "task-a": 1,
+      "task-b": 0
+    },
+    "accepted_results": 0,
+    "safety_consumed_mj": 50,
+    "charged_mj": 200
+  },
+  "limitations": [
+    "No physical energy or external authorization is validated.",
+    "This fixture extends the logical simulation; the existing Phase 4 validator must be upgraded before CI can claim coverage.",
+    "No emergency halt, terminal acceptance, or real concurrency is asserted."
+  ]
+}
