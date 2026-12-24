@@ -25,9 +25,10 @@ MAX_INT = 9007199254740991
 SCHEMA_PATH = "schemas/energy-ledger-event.schema.json"
 SHARED_PATH = "examples/shared-energy-budget.json"
 INVALID_PATH = "examples/invalid-energy-ledger.json"
+RECONCILIATION_PATH = "examples/energy-ledger-reconciliation.json"
 REQUIRED = (
     "specs/energy-accounting.md", "specs/invariants.md",
-    SCHEMA_PATH, SHARED_PATH, INVALID_PATH,
+    SCHEMA_PATH, SHARED_PATH, INVALID_PATH, RECONCILIATION_PATH,
 )
 ACTIVE_MODES = {"HIGH_POWER", "NORMAL", "ECO_REUSE"}
 ALLOCATION_KEYS = (
@@ -36,8 +37,9 @@ ALLOCATION_KEYS = (
 )
 # These identify the scenarios exercised by this validator, not merely IDs
 # appearing in the fixture. P4-05 and P4-24 still need cross-state tests.
-COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-08", "P4-09"}
-PARTIAL = {"P4-05", "P4-10", "P4-15", "P4-24"}
+COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09"}
+# P4-21 remains partial until verification/acceptance denial is exercised.
+PARTIAL = {"P4-05", "P4-10", "P4-15", "P4-21", "P4-24"}
 ALL_CASES = {f"P4-{n:02d}" for n in range(1, 26)}
 NEGATIVE_CODES = {
     **{f"IL-{i:02d}": "SCHEMA_INVALID" for i in range(1, 7)},
@@ -218,10 +220,21 @@ class Ledger:
         self.history = {}
         self.dispatches = set()
         self.commits = 0
+        self.safety_consumed_mj = 0
+        self.charged_mj = 0
+        self.uncertain_observation_ref = None
+        self.safety_operations = set()
+        self.evidence_ids = set()
+        self.last_reconciliation_ref = None
 
     def fingerprint(self):
         return canonical(dict(snapshot=self.s, tasks=self.tasks, history=self.history,
-                              dispatches=sorted(self.dispatches), commits=self.commits))
+                              controller=self.ctrl, dispatches=sorted(self.dispatches), commits=self.commits,
+                              safety_consumed_mj=self.safety_consumed_mj, charged_mj=self.charged_mj,
+                              uncertain_observation_ref=self.uncertain_observation_ref,
+                              safety_operations=sorted(self.safety_operations),
+                              evidence_ids=sorted(self.evidence_ids),
+                              last_reconciliation_ref=self.last_reconciliation_ref))
 
     def task_map(self, name):
         return {tid: t[name] for tid,t in self.tasks.items()}
@@ -297,6 +310,8 @@ class Ledger:
             failures.append("ALLOCATION_OVERCONSUMPTION")
         if self.s["deficit_mj"]:
             failures.append("COMMITMENT_DEFICIT")
+        if self.s["accounting_status"] != "RECONCILED":
+            failures.append("UNCERTAIN_ACCOUNTING")
         if not t["permission"]:
             failures.append("ORDINARY_PERMISSION_REVOKED")
         if failures:
@@ -315,7 +330,7 @@ class Ledger:
         guard(q.get("previous_revision") == self.s["revision"], "STALE_LEDGER_REVISION", "stale revision")
         guard(q.get("safety_epoch") == self.s["safety_epoch"], "STALE_SAFETY_EPOCH", "stale safety epoch")
 
-    def propose_uncommitted(self, q):
+    def propose_uncommitted(self, q, evidence=None):
         self.check_common_proposal(q)
         if q["operation"] == "RESERVE":
             amount = integer(q["requested_energy_mj"], "requested_energy_mj", 1)
@@ -324,6 +339,15 @@ class Ledger:
         elif q["operation"] == "DISPATCH":
             amount = integer(q["authorized_step_bound_mj"], "authorized step", 1)
             self.dispatch_guard(q, amount)
+        elif q["operation"] == "ESCALATE_MODE":
+            guard(not self.halt_required(), "MANDATORY_HALT", "safety guard failed")
+            guard(self.s["accounting_status"] == "RECONCILED", "UNCERTAIN_ACCOUNTING", "escalation requires trusted accounting")
+            guard(self.s["deficit_mj"] == 0, "COMMITMENT_DEFICIT", "escalation requires no deficit")
+            raise ValidationFailure("positive mode transitions require a dedicated mode validator")
+        elif q["operation"] == "RECONCILIATION_CONFIRMED":
+            guard(type(q.get("amount_mj")) is int and q["amount_mj"] == 0,
+                  "INVALID_RECONCILIATION_AMOUNT", "reconciliation must not manufacture energy")
+            self.reconciliation_guard(q, evidence)
         else:
             raise ValidationFailure("unsupported uncommitted proposal type")
         return "PERMIT"
@@ -357,6 +381,8 @@ class Ledger:
         if not self.history:
             guard(e["initial_snapshot_ref"] == self.snapshot_id, "INITIAL_SNAPSHOT_MISMATCH", "initial reference")
         guard("resulting_snapshot" in e, "UNSUPPORTED_SNAPSHOT_REFERENCE", "inline snapshot required by current validator")
+        guard(not any(ref in self.evidence_ids for ref in e["evidence_refs"]),
+              "DUPLICATE_EVIDENCE", "evidence already applied to a different event")
         # Run the proposal on an isolated copy. No partial changes on denial.
         trial = copy.deepcopy(self)
         trial.apply_delta(e, evidence)
@@ -367,6 +393,7 @@ class Ledger:
               "SNAPSHOT_MISMATCH", "claimed snapshot differs from independent replay")
         trial.block_if_needed()
         trial.history[eid] = copy.deepcopy(e)
+        trial.evidence_ids.update(e["evidence_refs"])
         trial.commits += 1
         self.__dict__.update(trial.__dict__)
         return "COMMIT"
@@ -416,6 +443,7 @@ class Ledger:
         elif op == "RELEASE":
             a = self.bound_allocation(e)
             guard(q <= a["unspent_mj"], "ALLOCATION_OVERRELEASE", "release exceeds allocation")
+            guard(self.s["accounting_status"] == "RECONCILED", "RECONCILIATION_REQUIRED", "unresolved accounting")
             proof = self.require_evidence(e, evidence, "LIFECYCLE_DISPOSITION_INPUT")
             t = self.tasks[e["task_id"]]
             guard(proof.get("task_id") == e["task_id"] and proof.get("attempt_id") == e["attempt_id"]
@@ -443,9 +471,102 @@ class Ledger:
         elif op == "SAFETY_CONSUME":
             guard(q <= self.s["safety_reserve_mj"] and q <= self.s["battery_energy_mj"],
                   "SAFETY_RESERVE_EXCEEDED", "safety debit exceeds protected reserve or battery")
-            raise ValidationFailure("positive safety consumption requires a dedicated validated fixture")
+            proof = self.require_evidence(e, evidence, "SAFETY_OPERATION_INPUT")
+            policy = self.ctrl.get("safety_operation", {})
+            guard(policy.get("authorization_valid") is True
+                  and policy.get("mandatory") is True
+                  and e["authorization_ref"] == policy.get("authorization_ref")
+                  and e["safety_operation_ref"] == policy.get("safety_operation_ref"),
+                  "INVALID_SAFETY_AUTHORIZATION", "mandatory safety authority missing")
+            self.match_evidence(e, proof, ("authorization_ref", "safety_operation_ref"))
+            cap = integer(policy["max_consumption_mj"], "safety operation cap", 1)
+            guard(e["safety_operation_ref"] not in self.safety_operations and q <= cap,
+                  "SAFETY_OPERATION_LIMIT", "safety operation already applied or exceeds authorization")
+            guard(proof.get("mandatory") is True
+                  and proof.get("accounting_revision") == self.s["revision"]
+                  and type(proof.get("reported_consumption_mj")) is int
+                  and proof["reported_consumption_mj"] == q,
+                  "EVIDENCE_INVALID", "safety consumption observation mismatch")
+            self.s["battery_energy_mj"] -= q
+            self.s["safety_reserve_mj"] -= q
+            self.safety_consumed_mj += q
+            integer(self.safety_consumed_mj, "total safety consumption")
+            self.safety_operations.add(e["safety_operation_ref"])
+        elif op == "CHARGE":
+            proof = self.require_evidence(e, evidence, "CHARGE_OBSERVATION")
+            guard(type(proof.get("observed_charge_mj")) is int
+                  and proof["observed_charge_mj"] == q
+                  and proof.get("accounting_revision") == self.s["revision"],
+                  "EVIDENCE_INVALID", "charge observation mismatch")
+            guard(self.s["battery_energy_mj"] + q <= MAX_INT,
+                  "ENERGY_OVERFLOW", "charging exceeds configured finite range")
+            self.s["battery_energy_mj"] += q
+            self.charged_mj += q
+            integer(self.charged_mj, "total charged")
+        elif op in {"RESERVE_INCREASE", "RESERVE_DECREASE"}:
+            proof = self.require_evidence(e, evidence, "SAFETY_RESERVE_POLICY_INPUT")
+            policy = self.ctrl.get("safety_policy", {})
+            guard(policy.get("authorization_valid") is True
+                  and e["authorization_ref"] == policy.get("authorization_ref")
+                  and e["safety_policy_ref"] == policy.get("safety_policy_ref")
+                  and op in policy.get("authorized_adjustments", []),
+                  "INVALID_SAFETY_POLICY", "reserve adjustment lacks current safety policy")
+            self.match_evidence(e, proof, ("authorization_ref", "safety_policy_ref", "operation", "amount_mj"))
+            guard(proof.get("accounting_revision") == self.s["revision"]
+                  and proof.get("independent_of_ordinary_budget") is True,
+                  "INVALID_SAFETY_POLICY", "reserve adjustment must be independent of ordinary affordability")
+            required = integer(proof["min_required_after_mj"], "required safety reserve")
+            floor = integer(policy["minimum_remaining_reserve_mj"], "policy reserve floor")
+            after = self.s["safety_reserve_mj"] + (q if op == "RESERVE_INCREASE" else -q)
+            guard(floor <= required <= after <= MAX_INT,
+                  "RESERVE_POLICY_VIOLATION", "reserve adjustment violates safety minimum or finite range")
+            self.s["safety_reserve_mj"] = after
+        elif op == "MARK_UNCERTAIN":
+            proof = self.require_evidence(e, evidence, "ACCOUNTING_UNCERTAINTY_INPUT")
+            observation = proof.get("unresolved_observation_ref")
+            guard(self.s["accounting_status"] == "RECONCILED"
+                  and self.uncertain_observation_ref is None
+                  and isinstance(observation, str) and bool(observation.strip())
+                  and proof.get("accounting_revision") == self.s["revision"],
+                  "EVIDENCE_INVALID", "uncertainty observation missing, stale or already unresolved")
+            self.uncertain_observation_ref = observation
+            self.s["accounting_status"] = "UNCERTAIN"
+        elif op == "RECONCILIATION_CONFIRMED":
+            proof = self.require_evidence(e, evidence, "RECONCILIATION_INPUT")
+            self.reconciliation_guard(e, proof)
+            self.s["accounting_status"] = "RECONCILED"
+            self.last_reconciliation_ref = e["reconciliation_ref"]
+            self.uncertain_observation_ref = None
+            # Intentionally do not grant permission or clear a safety latch.
         else:
             raise ValidationFailure(f"operation {op} not implemented in this scoped validator")
+
+    def reconciliation_guard(self, q, proof):
+        auth = self.ctrl.get("reconciliation_authority", {})
+        guard(auth.get("authorization_valid") is True
+              and q.get("authorization_ref") == auth.get("authorization_ref")
+              and auth.get("accounting_boundary_id") == self.s["accounting_boundary_id"],
+              "INVALID_RECONCILIATION_AUTHORIZATION", "current reconciliation authority missing")
+        guard(self.s["accounting_status"] == "UNCERTAIN" and bool(self.uncertain_observation_ref),
+              "RECONCILIATION_STATE_INVALID", "no recorded unresolved observation")
+        guard(isinstance(proof, dict) and proof.get("evidence_type") == "RECONCILIATION_INPUT"
+              and proof.get("authorization_ref") == q.get("authorization_ref")
+              and proof.get("reconciliation_ref") == q.get("reconciliation_ref")
+              and proof.get("accounting_revision") == self.s["revision"]
+              and proof.get("accounting_boundary_id") == self.s["accounting_boundary_id"]
+              and proof.get("unresolved_observation_ref") == self.uncertain_observation_ref,
+              "EVIDENCE_INVALID", "reconciliation evidence does not bind current uncertainty")
+        guard(proof.get("complete_known_consumption") is True
+              and proof.get("unresolved_discrepancy") is False
+              and self.s["deficit_mj"] == 0,
+              "RECONCILIATION_INCOMPLETE", "known consumption incomplete, discrepancy or deficit remains")
+        guard(canonical(proof.get("source_event_refs")) == canonical(list(self.history))
+              and canonical(proof.get("observed_battery_mj")) == canonical(self.s["battery_energy_mj"])
+              and canonical(proof.get("observed_safety_reserve_mj")) == canonical(self.s["safety_reserve_mj"])
+              and canonical(proof.get("known_task_consumption_mj")) == canonical(self.task_map("used"))
+              and canonical(proof.get("known_safety_consumption_mj")) == canonical(self.safety_consumed_mj),
+              "RECONCILIATION_MISMATCH", "evidence disagrees with independently replayed current ledger")
+
 
     def revalidate(self, q):
         guard(q["ledger_revision"] == self.s["revision"], "STALE_LEDGER_REVISION", "revalidation revision")
@@ -596,6 +717,119 @@ def validate_invalid(fixture, by_revision, evidence_by_id, ev):
         print(f"[PASS] {cid} {decision}" + (f" {code}" if code else ""))
 
 
+def validate_reconciliation(fixture, ev, sv):
+    equal(fixture["schema_version"], "0.1.0", "reconciliation version")
+    equal(fixture["event_schema"], SCHEMA_PATH, "reconciliation schema")
+    equal(fixture["profile"], "PHASE4_SIMULATED_RELEASE_ON_HOLD", "reconciliation profile")
+    ledger = Ledger(fixture, ev, sv)
+    steps = fixture["steps"]
+    equal([s["step_id"] for s in steps], [f"er-{i:02d}" for i in range(1,19)], "required reconciliation steps")
+    # Fixed scenario contract: these are independent test requirements, not the
+    # supplied expected-decision fields.
+    commit_steps = {
+        "er-01": ("RESERVE", 400), "er-02": ("CONSUME", 100),
+        "er-03": ("SAFETY_CONSUME", 50), "er-04": ("CHARGE", 100),
+        "er-05": ("RESERVE_INCREASE", 100), "er-06": ("RESERVE_DECREASE", 50),
+        "er-07": ("MARK_UNCERTAIN", 0), "er-11": ("CHARGE", 100),
+        "er-14": ("RECONCILIATION_CONFIRMED", 0), "er-17": ("CONSUME", 50),
+        "er-18": ("RELEASE", 250),
+    }
+    denial_steps = {
+        "er-08": ("RESERVE", "UNCERTAIN_ACCOUNTING"),
+        "er-09": ("DISPATCH", "UNCERTAIN_ACCOUNTING"),
+        "er-10": ("ESCALATE_MODE", "UNCERTAIN_ACCOUNTING"),
+        "er-12": ("RECONCILIATION_CONFIRMED", "INVALID_RECONCILIATION_AUTHORIZATION"),
+        "er-13": ("RECONCILIATION_CONFIRMED", "RECONCILIATION_INCOMPLETE"),
+        "er-15": ("DISPATCH", "ORDINARY_PERMISSION_REVOKED"),
+    }
+    counts = dict(committed_events=0, rejected_proposals=0, controller_revalidations=0)
+    observed = []
+    for step in steps:
+        sid, kind = step["step_id"], step["kind"]
+        if sid in commit_steps:
+            equal(kind, "COMMITTED_EVENT", sid+" kind")
+            e, proof = step["event"], step["evidence"]
+            equal((e["operation"],e["amount_mj"]), commit_steps[sid], sid+" required operation")
+            before = copy.deepcopy(ledger.s)
+            permissions_before = ledger.task_map("permission")
+            attempts_before = ledger.task_map("attempts")
+            used_before = ledger.task_map("used")
+            latch_before = ledger.ctrl["emergency_latched"]
+            decision, code, _ = expected_denial(lambda: ledger.apply(e, proof))
+            equal((decision,code), ("COMMIT",None), sid)
+            equal(step["expected_decision"], decision, sid+" fixture decision")
+            ledger.check_controller(step["expected_controller"])
+            if e["operation"] in {"CHARGE","SAFETY_CONSUME","RESERVE_INCREASE","RESERVE_DECREASE","MARK_UNCERTAIN","RECONCILIATION_CONFIRMED"}:
+                equal(ledger.s["allocations"], before["allocations"], sid+" ordinary allocations unchanged")
+                equal(ledger.task_map("attempts"), attempts_before, sid+" attempts unchanged")
+                equal(ledger.task_map("used"), used_before, sid+" cumulative ordinary consumption unchanged")
+                equal(ledger.ctrl["emergency_latched"], latch_before, sid+" latch unchanged")
+            if e["operation"] == "CHARGE":
+                equal(ledger.s["accounting_status"],before["accounting_status"],sid+" charge cannot reconcile")
+                equal(ledger.task_map("permission"),permissions_before,sid+" charge cannot grant execution")
+            if e["operation"] == "RECONCILIATION_CONFIRMED":
+                equal(ledger.s["battery_energy_mj"],before["battery_energy_mj"],sid+" no battery adjustment")
+                equal(ledger.s["safety_reserve_mj"],before["safety_reserve_mj"],sid+" no reserve adjustment")
+                equal(ledger.task_map("permission"),permissions_before,sid+" no automatic execution")
+            observed.append(tuple(ledger.s[k] for k in (
+                "battery_energy_mj","safety_reserve_mj","committed_mj","available_mj","accounting_status")))
+            counts["committed_events"] += 1
+        elif sid in denial_steps:
+            equal(kind,"REJECTED_PROPOSAL",sid+" kind")
+            q=step["proposal"]
+            operation,required_code=denial_steps[sid]
+            equal(q["operation"],operation,sid+" required operation")
+            if operation == "ESCALATE_MODE":
+                equal((q["mode_before"],q["mode_after"]), ("NORMAL","HIGH_POWER"), sid+" adjacent upward edge")
+                equal(q["mode_before"], ledger.ctrl["operating_mode"], sid+" current mode")
+                for key in ("hysteresis_satisfied","continuous_dwell_satisfied","other_transition_guards_satisfied"):
+                    equal(q[key], True, sid+" isolated accounting guard "+key)
+            before = ledger.fingerprint()
+            decision, code, _ = expected_denial(lambda: ledger.propose_uncommitted(q,step.get("evidence")))
+            equal((decision,code),("DENY",required_code),sid+" derived verdict")
+            equal(step["expected_decision"],decision,sid+" fixture verdict")
+            equal(step["expected_violation_code"],code,sid+" fixture code")
+            equal(ledger.fingerprint(),before,sid+" no authoritative mutation")
+            equal(ledger.s,step["expected_snapshot"],sid+" snapshot")
+            equal(step["expected_permission_change"],False,sid+" permission")
+            counts["rejected_proposals"] += 1
+        else:
+            equal(sid,"er-16","required control revalidation")
+            equal(kind,"CONTROL_REVALIDATION",sid+" kind")
+            before = copy.deepcopy(ledger.s)
+            decision, code, _ = expected_denial(lambda: ledger.revalidate(step["inputs"]))
+            equal((decision,code),("PERMIT_EXISTING_ALLOCATION",None),sid)
+            equal(step["expected_decision"],decision,sid+" fixture verdict")
+            equal(ledger.s,before,sid+" no ledger change")
+            equal(ledger.s,step["expected_snapshot"],sid+" snapshot")
+            ledger.check_controller(step["expected_controller"])
+            counts["controller_revalidations"]+=1
+        print(f"[PASS] {sid} {decision}" + (f" {code}" if code else ""))
+    equal(observed, [
+        (1000,200,400,400,"RECONCILED"), (900,200,300,400,"RECONCILED"),
+        (850,150,300,400,"RECONCILED"), (950,150,300,500,"RECONCILED"),
+        (950,250,300,400,"RECONCILED"), (950,200,300,450,"RECONCILED"),
+        (950,200,300,450,"UNCERTAIN"), (1050,200,300,550,"UNCERTAIN"),
+        (1050,200,300,550,"RECONCILED"), (1000,200,250,550,"RECONCILED"),
+        (1000,200,0,800,"RECONCILED"),
+    ],"reconciliation independently replayed balance sequence")
+    final = fixture["expected_final"]
+    equal(counts,{"committed_events":11,"rejected_proposals":6,"controller_revalidations":1},"required reconciliation counts")
+    equal(counts,{k:final[k] for k in counts},"fixture counters")
+    equal(ledger.s,final["snapshot"],"reconciliation final snapshot")
+    equal(ledger.task_map("state"),final["task_states"],"reconciliation task states")
+    equal(ledger.task_map("used"),final["task_cumulative_consumption_mj"],"reconciliation task costs")
+    equal(ledger.task_map("attempts"),final["task_attempts_used"],"reconciliation task attempts")
+    equal(ledger.task_map("permission"),{tid:False for tid in ledger.tasks},"final permissions")
+    equal(ledger.safety_consumed_mj,50,"required safety consumption")
+    equal(ledger.safety_consumed_mj,final["safety_consumed_mj"],"fixture safety consumption")
+    equal(ledger.charged_mj,200,"required charge total")
+    equal(ledger.charged_mj,final["charged_mj"],"fixture charge total")
+    equal(ledger.uncertain_observation_ref,None,"uncertainty resolved")
+    equal(final["accepted_results"],0,"no acceptance in this fixture")
+    print("[PASS] reconciliation final balances, protected reserve, and permissions")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=Path(__file__).resolve().parent.parent,
@@ -617,7 +851,9 @@ def main(argv=None):
         invalid = read_json(args.root/INVALID_PATH)
         baselines,proofs = validate_shared(shared,ev,sv)
         validate_invalid(invalid,baselines,proofs,ev)
-        print("[PASS] Scoped accounting fixtures: 10 shared steps + 18 independent ledger cases")
+        reconciliation = read_json(args.root/RECONCILIATION_PATH)
+        validate_reconciliation(reconciliation,ev,sv)
+        print("[PASS] Scoped accounting fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps")
         print("[COVERED] " + ", ".join(sorted(COVERED)))
         print("[PARTIAL] " + ", ".join(sorted(PARTIAL)))
         print("[PENDING] " + ", ".join(sorted(ALL_CASES - COVERED - PARTIAL)))
