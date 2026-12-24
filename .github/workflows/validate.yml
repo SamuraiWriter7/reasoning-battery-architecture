@@ -206,6 +206,7 @@ jobs:
             "examples/shared-energy-budget.json"
             "examples/invalid-energy-ledger.json"
             "examples/energy-ledger-reconciliation.json"
+            "examples/emergency-safety-epoch.json"
             "scripts/validate_phase4.py"
           )
 
