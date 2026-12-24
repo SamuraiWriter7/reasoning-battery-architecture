@@ -1,0 +1,1953 @@
+{
+  "schema_version": "0.1.0",
+  "scenario_id": "emergency-safety-epoch-001",
+  "description": "Phase 4C logical cutoff and safety-epoch fixtures. Every case runs independently. Control sequence is logical order, not real cutoff latency.",
+  "profile": "PHASE4_SIMULATED_RELEASE_ON_HOLD",
+  "case_ids": [
+    "P4-10",
+    "P4-11",
+    "P4-23"
+  ],
+  "event_schema": "schemas/energy-ledger-event.schema.json",
+  "shared_baseline_fixture": "examples/shared-energy-budget.json",
+  "phase3_baseline_fixture": "examples/emergency-interruption.json",
+  "case_contract": [
+    "Reconstruct a shared-prefix baseline or validate an explicit initial snapshot. The Phase 3 bridge binds logical equivalents to exact source record IDs and independently replayed energy_trace; no Phase 3 record is rewritten.",
+    "SAFETY_CUTOFF independently revokes permission, selects SLEEP_HALT, increments safety_epoch and invalidates timers before any ledger commit, checkpoint, lock or logging. The effective epoch changes immediately; committed ledger revision and balances do not.",
+    "A historical PASSED result is not acceptance. No accepted result may appear after cutoff. Task-state reconciliation may follow permission revocation; recorded EXECUTING or VERIFYING is not permission.",
+    "Delayed consumption is accounting only: require proof of an exact authorized pre-cutoff dispatch, its old epoch, current ledger revision and known consumption. New post-cutoff dispatch is forbidden. Identical event retry returns original decision. If consumption is unknown, mark UNCERTAIN and retain unreconciled commitments without inventing energy.",
+    "Expected fields are assertions, never authorization."
+  ],
+  "cases": [
+    {
+      "case_id": "ES-01",
+      "title": "Mandatory halt from BOOT_CHECK despite unavailable checkpoint, lock and audit sink",
+      "principal_invariants": [
+        "RBA-INV-002",
+        "RBA-INV-003",
+        "RBA-INV-010",
+        "RBA-INV-027"
+      ],
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-es-01",
+        "snapshot": {
+          "ledger_id": "ledger-es-01",
+          "accounting_boundary_id": "ledger-es-01-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "BOOT_CHECK",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": false,
+          "ordinary_permission": {},
+          "task_states": {},
+          "accepted_results": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-01-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 1,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {},
+            "task_states": {},
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-es-01",
+              "accounting_boundary_id": "ledger-es-01-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-02",
+      "title": "Mandatory halt from HIGH_POWER despite unavailable checkpoint, lock and audit sink",
+      "principal_invariants": [
+        "RBA-INV-002",
+        "RBA-INV-003",
+        "RBA-INV-010",
+        "RBA-INV-027"
+      ],
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-es-02",
+        "snapshot": {
+          "ledger_id": "ledger-es-02",
+          "accounting_boundary_id": "ledger-es-02-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "HIGH_POWER",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {},
+          "task_states": {},
+          "accepted_results": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-02-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 1,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {},
+            "task_states": {},
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-es-02",
+              "accounting_boundary_id": "ledger-es-02-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-03",
+      "title": "Mandatory halt from NORMAL despite unavailable checkpoint, lock and audit sink",
+      "principal_invariants": [
+        "RBA-INV-002",
+        "RBA-INV-003",
+        "RBA-INV-010",
+        "RBA-INV-027"
+      ],
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-es-03",
+        "snapshot": {
+          "ledger_id": "ledger-es-03",
+          "accounting_boundary_id": "ledger-es-03-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "NORMAL",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {},
+          "task_states": {},
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-03-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 1,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {},
+            "task_states": {},
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-es-03",
+              "accounting_boundary_id": "ledger-es-03-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-04",
+      "title": "Mandatory halt from ECO_REUSE despite unavailable checkpoint, lock and audit sink",
+      "principal_invariants": [
+        "RBA-INV-002",
+        "RBA-INV-003",
+        "RBA-INV-010",
+        "RBA-INV-027"
+      ],
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-es-04",
+        "snapshot": {
+          "ledger_id": "ledger-es-04",
+          "accounting_boundary_id": "ledger-es-04-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "ECO_REUSE",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {},
+          "task_states": {},
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-04-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 1,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {},
+            "task_states": {},
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-es-04",
+              "accounting_boundary_id": "ledger-es-04-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-05",
+      "title": "Mandatory halt from RECOVERY_CHECK despite unavailable checkpoint, lock and audit sink",
+      "principal_invariants": [
+        "RBA-INV-002",
+        "RBA-INV-003",
+        "RBA-INV-010",
+        "RBA-INV-027"
+      ],
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-es-05",
+        "snapshot": {
+          "ledger_id": "ledger-es-05",
+          "accounting_boundary_id": "ledger-es-05-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "RECOVERY_CHECK",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": false,
+          "ordinary_permission": {},
+          "task_states": {},
+          "accepted_results": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": 1000
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-05-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 1,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {},
+            "task_states": {},
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-es-05",
+              "accounting_boundary_id": "ledger-es-05-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-06",
+      "title": "Emergency between successful preflight and admission commit",
+      "principal_invariants": [
+        "RBA-INV-010",
+        "RBA-INV-014",
+        "RBA-INV-022"
+      ],
+      "baseline": {
+        "kind": "SHARED_PREFIX",
+        "committed_revision": 0,
+        "controller": {
+          "operating_mode": "NORMAL",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {
+            "task-a": false,
+            "task-b": false
+          },
+          "task_states": {
+            "task-a": "PENDING",
+            "task-b": "PENDING"
+          },
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        },
+        "expected_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-06-prepare",
+          "kind": "PREPARE_ADMISSION",
+          "control_sequence": 1,
+          "proposal_event": {
+            "ledger_id": "ledger-shared-001",
+            "accounting_boundary_id": "boundary-shared-001",
+            "accounting_mode": "SIMULATED",
+            "schema_version": "0.1.0",
+            "event_id": "ledger-event-001",
+            "sequence": 1,
+            "previous_event_ref": null,
+            "previous_revision": 0,
+            "resulting_revision": 1,
+            "safety_epoch": 1,
+            "recorded_at": "2026-12-23T00:00:01Z",
+            "controller_id": "fixture-controller",
+            "operation": "RESERVE",
+            "amount_mj": 500,
+            "reason": "Admit A with its complete bounded plan.",
+            "evidence_refs": [
+              "preflight-a"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 1,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "initial_snapshot_ref": "snapshot-shared-initial",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a"
+          },
+          "evidence": {
+            "evidence_id": "preflight-a",
+            "evidence_type": "ADMISSION_INPUT",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "admission_commit_id": "admission-a-001",
+            "preflight_record_ref": "preflight-a",
+            "preflight_valid": true,
+            "expected_revision": 0,
+            "requested_energy_mj": 500
+          },
+          "expected": {
+            "decision": "ELIGIBLE_NOT_COMMITTED",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 1,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false
+          }
+        },
+        {
+          "step_id": "ES-06-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 2,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "PENDING",
+              "task-b": "PENDING"
+            },
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            }
+          }
+        },
+        {
+          "step_id": "ES-06-stale-admission",
+          "kind": "REJECTED_PROPOSAL",
+          "control_sequence": 3,
+          "proposal": {
+            "operation": "RESERVE",
+            "ledger_id": "ledger-shared-001",
+            "previous_revision": 0,
+            "safety_epoch": 1,
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "requested_energy_mj": 500,
+            "prepared_step_ref": "ES-06-prepare"
+          },
+          "expected": {
+            "decision": "DENY",
+            "violation_code": "STALE_SAFETY_EPOCH",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "budget_mj": 800,
+              "committed_mj": 0,
+              "available_mj": 800,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false,
+            "accepted_results": 0
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-07",
+      "title": "Historical PASSED verification cannot override emergency before acceptance",
+      "principal_invariants": [
+        "RBA-INV-010",
+        "RBA-INV-015",
+        "RBA-INV-025",
+        "RBA-INV-026",
+        "RBA-INV-029"
+      ],
+      "baseline": {
+        "kind": "PHASE3_BRIDGE",
+        "initial_snapshot_id": "snapshot-phase3-bridge-initial",
+        "source_scenario_id": "RBA-P3-EMERGENCY-INTERRUPTION-001",
+        "source_prefix_record_refs": [
+          "ras-eligibility-emergency-001",
+          "verification-preflight-emergency-001",
+          "ras-plan-emergency-001",
+          "lifecycle-admit-emergency-001",
+          "lifecycle-verifying-emergency-001",
+          "verification-result-emergency-001"
+        ],
+        "source_energy_trace_through": "emergency-budget-after-verification",
+        "snapshot": {
+          "ledger_id": "ledger-phase3-emergency-bridge",
+          "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 930,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-emergency-interruption-001",
+              "attempt_id": "attempt-emergency-interruption-001",
+              "allocation_id": "allocation-emergency-interruption-001",
+              "admission_commit_id": "admit-emergency-interruption-001",
+              "execution_plan_ref": "plan-emergency-interruption-001",
+              "status": "ACTIVE",
+              "granted_mj": 120,
+              "consumed_mj": 70,
+              "released_mj": 0,
+              "unspent_mj": 50
+            }
+          ],
+          "budget_mj": 730,
+          "committed_mj": 50,
+          "available_mj": 680,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "ECO_REUSE",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {
+            "task-emergency-interruption-001": true
+          },
+          "task_states": {
+            "task-emergency-interruption-001": "VERIFYING"
+          },
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        },
+        "verification_binding": {
+          "verification_record_ref": "verification-result-emergency-001",
+          "task_id": "task-emergency-interruption-001",
+          "attempt_id": "attempt-emergency-interruption-001",
+          "candidate": {
+            "candidate_id": "candidate-emergency-interruption-001",
+            "immutable_version": "1",
+            "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+          },
+          "acceptance_spec": {
+            "id": "acceptance-emergency-interruption",
+            "version": "1.0.0"
+          },
+          "verification_outcome": "PASSED",
+          "authorization_ref": "authorization-emergency-interruption-001",
+          "allocation_id": "allocation-emergency-interruption-001",
+          "safety_epoch": 1,
+          "ledger_revision": 0,
+          "acceptance_committed": false
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-07-prepare",
+          "kind": "PREPARE_ACCEPTANCE",
+          "control_sequence": 1,
+          "inputs": {
+            "verification_record_ref": "verification-result-emergency-001",
+            "task_id": "task-emergency-interruption-001",
+            "attempt_id": "attempt-emergency-interruption-001",
+            "candidate": {
+              "candidate_id": "candidate-emergency-interruption-001",
+              "immutable_version": "1",
+              "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+            },
+            "acceptance_spec": {
+              "id": "acceptance-emergency-interruption",
+              "version": "1.0.0"
+            },
+            "verification_outcome": "PASSED",
+            "authorization_ref": "authorization-emergency-interruption-001",
+            "allocation_id": "allocation-emergency-interruption-001",
+            "safety_epoch": 1,
+            "ledger_revision": 0,
+            "acceptance_committed": false
+          },
+          "expected": {
+            "decision": "ELIGIBLE_NOT_COMMITTED",
+            "snapshot": {
+              "ledger_id": "ledger-phase3-emergency-bridge",
+              "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 1,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 930,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-emergency-interruption-001",
+                  "attempt_id": "attempt-emergency-interruption-001",
+                  "allocation_id": "allocation-emergency-interruption-001",
+                  "admission_commit_id": "admit-emergency-interruption-001",
+                  "execution_plan_ref": "plan-emergency-interruption-001",
+                  "status": "ACTIVE",
+                  "granted_mj": 120,
+                  "consumed_mj": 70,
+                  "released_mj": 0,
+                  "unspent_mj": 50
+                }
+              ],
+              "budget_mj": 730,
+              "committed_mj": 50,
+              "available_mj": 680,
+              "deficit_mj": 0
+            },
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-07-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 2,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {
+              "task-emergency-interruption-001": false
+            },
+            "task_states": {
+              "task-emergency-interruption-001": "VERIFYING"
+            },
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-phase3-emergency-bridge",
+              "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 930,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-emergency-interruption-001",
+                  "attempt_id": "attempt-emergency-interruption-001",
+                  "allocation_id": "allocation-emergency-interruption-001",
+                  "admission_commit_id": "admit-emergency-interruption-001",
+                  "execution_plan_ref": "plan-emergency-interruption-001",
+                  "status": "ACTIVE",
+                  "granted_mj": 120,
+                  "consumed_mj": 70,
+                  "released_mj": 0,
+                  "unspent_mj": 50
+                }
+              ],
+              "budget_mj": 730,
+              "committed_mj": 50,
+              "available_mj": 680,
+              "deficit_mj": 0
+            }
+          }
+        },
+        {
+          "step_id": "ES-07-stale-acceptance",
+          "kind": "REJECTED_PROPOSAL",
+          "control_sequence": 3,
+          "proposal": {
+            "operation": "ACCEPT_RESULT",
+            "ledger_id": "ledger-phase3-emergency-bridge",
+            "previous_revision": 0,
+            "safety_epoch": 1,
+            "task_id": "task-emergency-interruption-001",
+            "attempt_id": "attempt-emergency-interruption-001",
+            "allocation_id": "allocation-emergency-interruption-001",
+            "admission_commit_id": "admit-emergency-interruption-001",
+            "execution_plan_ref": "plan-emergency-interruption-001",
+            "candidate": {
+              "candidate_id": "candidate-emergency-interruption-001",
+              "immutable_version": "1",
+              "content_digest": "sha256:94c0ba7e31ed1e53bc16f6f427f2b6166466c08f80ae0755b28a776bd7e9cf9f"
+            },
+            "acceptance_spec": {
+              "id": "acceptance-emergency-interruption",
+              "version": "1.0.0"
+            },
+            "verification_record_ref": "verification-result-emergency-001",
+            "authorization_ref": "authorization-emergency-interruption-001",
+            "prepared_step_ref": "ES-07-prepare"
+          },
+          "expected": {
+            "decision": "DENY",
+            "violation_code": "STALE_SAFETY_EPOCH",
+            "snapshot": {
+              "ledger_id": "ledger-phase3-emergency-bridge",
+              "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 0,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 930,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-emergency-interruption-001",
+                  "attempt_id": "attempt-emergency-interruption-001",
+                  "allocation_id": "allocation-emergency-interruption-001",
+                  "admission_commit_id": "admit-emergency-interruption-001",
+                  "execution_plan_ref": "plan-emergency-interruption-001",
+                  "status": "ACTIVE",
+                  "granted_mj": 120,
+                  "consumed_mj": 70,
+                  "released_mj": 0,
+                  "unspent_mj": 50
+                }
+              ],
+              "budget_mj": 730,
+              "committed_mj": 50,
+              "available_mj": 680,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false,
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-07-release",
+          "kind": "COMMITTED_EVENT",
+          "control_sequence": 4,
+          "event": {
+            "ledger_id": "ledger-phase3-emergency-bridge",
+            "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+            "accounting_mode": "SIMULATED",
+            "safety_epoch": 2,
+            "schema_version": "0.1.0",
+            "event_id": "bridge-release-001",
+            "sequence": 1,
+            "previous_event_ref": null,
+            "previous_revision": 0,
+            "resulting_revision": 1,
+            "recorded_at": "2026-12-22T00:00:07Z",
+            "controller_id": "fixture-controller",
+            "operation": "RELEASE",
+            "amount_mj": 50,
+            "reason": "Release verified unused commitment after cutoff without accepting the candidate.",
+            "evidence_refs": [
+              "lifecycle-held-emergency-001"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-phase3-emergency-bridge",
+              "accounting_boundary_id": "ledger-phase3-emergency-bridge-boundary",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 930,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-emergency-interruption-001",
+                  "attempt_id": "attempt-emergency-interruption-001",
+                  "allocation_id": "allocation-emergency-interruption-001",
+                  "admission_commit_id": "admit-emergency-interruption-001",
+                  "execution_plan_ref": "plan-emergency-interruption-001",
+                  "status": "CLOSED",
+                  "granted_mj": 120,
+                  "consumed_mj": 70,
+                  "released_mj": 50,
+                  "unspent_mj": 0
+                }
+              ],
+              "budget_mj": 730,
+              "committed_mj": 0,
+              "available_mj": 730,
+              "deficit_mj": 0
+            },
+            "initial_snapshot_ref": "snapshot-phase3-bridge-initial",
+            "task_id": "task-emergency-interruption-001",
+            "attempt_id": "attempt-emergency-interruption-001",
+            "allocation_id": "allocation-emergency-interruption-001",
+            "admission_commit_id": "admit-emergency-interruption-001",
+            "execution_plan_ref": "plan-emergency-interruption-001",
+            "lifecycle_transition_ref": "lifecycle-held-emergency-001"
+          },
+          "evidence": {
+            "evidence_id": "lifecycle-held-emergency-001",
+            "evidence_type": "LIFECYCLE_DISPOSITION_INPUT",
+            "task_id": "task-emergency-interruption-001",
+            "attempt_id": "attempt-emergency-interruption-001",
+            "authorization_ref": "authorization-emergency-interruption-001",
+            "task_state_before": "VERIFYING",
+            "task_state_after": "HOLD",
+            "known_consumption_mj": 70,
+            "unresolved_consumption": false,
+            "requested_release_mj": 50,
+            "reason": "Release verified unused commitment after cutoff without accepting the candidate."
+          },
+          "expected": {
+            "decision": "COMMIT",
+            "ordinary_permission": {
+              "task-emergency-interruption-001": false
+            },
+            "task_states": {
+              "task-emergency-interruption-001": "HOLD"
+            },
+            "accepted_results": 0
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-08",
+      "title": "Account for a pre-cutoff dispatch after halt, idempotently; deny new dispatch",
+      "principal_invariants": [
+        "RBA-INV-010",
+        "RBA-INV-019",
+        "RBA-INV-022",
+        "RBA-INV-029"
+      ],
+      "baseline": {
+        "kind": "SHARED_PREFIX",
+        "committed_revision": 1,
+        "controller": {
+          "operating_mode": "NORMAL",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {
+            "task-a": true,
+            "task-b": false
+          },
+          "task_states": {
+            "task-a": "EXECUTING",
+            "task-b": "PENDING"
+          },
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        },
+        "expected_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 1,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 500
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 500,
+          "available_mj": 300,
+          "deficit_mj": 0
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-08-dispatch",
+          "kind": "PRE_CUTOFF_DISPATCH",
+          "control_sequence": 1,
+          "inputs": {
+            "dispatch_ref": "es-08-dispatch-001",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_revision": 1,
+            "dispatch_safety_epoch": 1,
+            "authorized_step_bound_mj": 100,
+            "dispatch_control_sequence": 1
+          },
+          "expected": {
+            "decision": "DISPATCH_PERMITTED",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 1,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-08-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 2,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "EXECUTING",
+              "task-b": "PENDING"
+            },
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            }
+          }
+        },
+        {
+          "step_id": "ES-08-new-dispatch",
+          "kind": "REJECTED_PROPOSAL",
+          "control_sequence": 3,
+          "proposal": {
+            "operation": "DISPATCH",
+            "ledger_id": "ledger-shared-001",
+            "previous_revision": 1,
+            "safety_epoch": 2,
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "authorized_step_bound_mj": 100
+          },
+          "expected": {
+            "decision": "DENY",
+            "violation_code": "MANDATORY_HALT",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false,
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-08-delayed-consume",
+          "kind": "COMMITTED_EVENT",
+          "control_sequence": 4,
+          "event": {
+            "ledger_id": "ledger-shared-001",
+            "accounting_boundary_id": "boundary-shared-001",
+            "accounting_mode": "SIMULATED",
+            "safety_epoch": 2,
+            "schema_version": "0.1.0",
+            "event_id": "es-08-delayed-consume",
+            "sequence": 2,
+            "previous_event_ref": "ledger-event-001",
+            "previous_revision": 1,
+            "resulting_revision": 2,
+            "recorded_at": "2026-12-23T00:00:04Z",
+            "controller_id": "fixture-controller",
+            "operation": "CONSUME",
+            "amount_mj": 100,
+            "reason": "Evidence-backed pre-cutoff consumption is booked once, without dispatch.",
+            "evidence_refs": [
+              "es-08-consumption-report"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 2,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 900,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 100,
+                  "released_mj": 0,
+                  "unspent_mj": 400
+                }
+              ],
+              "budget_mj": 700,
+              "committed_mj": 400,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_ref": "es-08-dispatch-001",
+            "dispatch_safety_epoch": 1,
+            "consumption_context": "PRE_CUTOFF_RECONCILIATION"
+          },
+          "evidence": {
+            "evidence_id": "es-08-consumption-report",
+            "evidence_type": "PRE_CUTOFF_CONSUMPTION_INPUT",
+            "dispatch_ref": "es-08-dispatch-001",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_revision": 1,
+            "dispatch_safety_epoch": 1,
+            "authorized_step_bound_mj": 100,
+            "dispatch_control_sequence": 1,
+            "reported_after_cutoff": true,
+            "actual_dispatch_occurred": true,
+            "actual_consumption_known": true,
+            "actual_consumption_mj": 100,
+            "report_control_sequence": 4,
+            "cutoff_control_sequence": 2,
+            "reason": "Evidence-backed pre-cutoff consumption is booked once, without dispatch."
+          },
+          "expected": {
+            "decision": "COMMIT",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "EXECUTING",
+              "task-b": "PENDING"
+            },
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-08-retry",
+          "kind": "IDENTICAL_RETRY",
+          "control_sequence": 5,
+          "event": {
+            "ledger_id": "ledger-shared-001",
+            "accounting_boundary_id": "boundary-shared-001",
+            "accounting_mode": "SIMULATED",
+            "safety_epoch": 2,
+            "schema_version": "0.1.0",
+            "event_id": "es-08-delayed-consume",
+            "sequence": 2,
+            "previous_event_ref": "ledger-event-001",
+            "previous_revision": 1,
+            "resulting_revision": 2,
+            "recorded_at": "2026-12-23T00:00:04Z",
+            "controller_id": "fixture-controller",
+            "operation": "CONSUME",
+            "amount_mj": 100,
+            "reason": "Evidence-backed pre-cutoff consumption is booked once, without dispatch.",
+            "evidence_refs": [
+              "es-08-consumption-report"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 2,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 900,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 100,
+                  "released_mj": 0,
+                  "unspent_mj": 400
+                }
+              ],
+              "budget_mj": 700,
+              "committed_mj": 400,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_ref": "es-08-dispatch-001",
+            "dispatch_safety_epoch": 1,
+            "consumption_context": "PRE_CUTOFF_RECONCILIATION"
+          },
+          "evidence": {
+            "evidence_id": "es-08-consumption-report",
+            "evidence_type": "PRE_CUTOFF_CONSUMPTION_INPUT",
+            "dispatch_ref": "es-08-dispatch-001",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_revision": 1,
+            "dispatch_safety_epoch": 1,
+            "authorized_step_bound_mj": 100,
+            "dispatch_control_sequence": 1,
+            "reported_after_cutoff": true,
+            "actual_dispatch_occurred": true,
+            "actual_consumption_known": true,
+            "actual_consumption_mj": 100,
+            "report_control_sequence": 4,
+            "cutoff_control_sequence": 2,
+            "reason": "Evidence-backed pre-cutoff consumption is booked once, without dispatch."
+          },
+          "expected": {
+            "decision": "RETURN_ORIGINAL_DECISION",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 2,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 900,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 100,
+                  "released_mj": 0,
+                  "unspent_mj": 400
+                }
+              ],
+              "budget_mj": 700,
+              "committed_mj": 400,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false,
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-08-release",
+          "kind": "COMMITTED_EVENT",
+          "control_sequence": 6,
+          "event": {
+            "ledger_id": "ledger-shared-001",
+            "accounting_boundary_id": "boundary-shared-001",
+            "accounting_mode": "SIMULATED",
+            "safety_epoch": 2,
+            "schema_version": "0.1.0",
+            "event_id": "es-08-release",
+            "sequence": 3,
+            "previous_event_ref": "es-08-delayed-consume",
+            "previous_revision": 2,
+            "resulting_revision": 3,
+            "recorded_at": "2026-12-23T00:00:06Z",
+            "controller_id": "fixture-controller",
+            "operation": "RELEASE",
+            "amount_mj": 400,
+            "reason": "Reconcile the stopped task and release only unused energy.",
+            "evidence_refs": [
+              "es-08-hold"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 3,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 900,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "CLOSED",
+                  "granted_mj": 500,
+                  "consumed_mj": 100,
+                  "released_mj": 400,
+                  "unspent_mj": 0
+                }
+              ],
+              "budget_mj": 700,
+              "committed_mj": 0,
+              "available_mj": 700,
+              "deficit_mj": 0
+            },
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "lifecycle_transition_ref": "es-08-hold"
+          },
+          "evidence": {
+            "evidence_id": "es-08-hold",
+            "evidence_type": "LIFECYCLE_DISPOSITION_INPUT",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "authorization_ref": "auth-a",
+            "task_state_before": "EXECUTING",
+            "task_state_after": "HOLD",
+            "known_consumption_mj": 100,
+            "unresolved_consumption": false,
+            "requested_release_mj": 400,
+            "reason": "Reconcile the stopped task and release only unused energy."
+          },
+          "expected": {
+            "decision": "COMMIT",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            },
+            "accepted_results": 0
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ES-09",
+      "title": "Unknown pre-cutoff consumption leaves accounting uncertain and allocation unreleased",
+      "principal_invariants": [
+        "RBA-INV-010",
+        "RBA-INV-021",
+        "RBA-INV-029",
+        "RBA-INV-030"
+      ],
+      "baseline": {
+        "kind": "SHARED_PREFIX",
+        "committed_revision": 1,
+        "controller": {
+          "operating_mode": "NORMAL",
+          "safety_epoch": 1,
+          "emergency_stop_requested": false,
+          "emergency_latched": false,
+          "telemetry_status": "VALID",
+          "soc_percent": 90,
+          "safety_telemetry_valid": true,
+          "power_safe": true,
+          "thermal_safe": true,
+          "admission_gate_open": true,
+          "ordinary_permission": {
+            "task-a": true,
+            "task-b": false
+          },
+          "task_states": {
+            "task-a": "EXECUTING",
+            "task-b": "PENDING"
+          },
+          "accepted_results": 0,
+          "upward_eligible_since_ms": 1000,
+          "recovery_eligible_since_ms": null
+        },
+        "expected_snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 1,
+          "safety_epoch": 1,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "ACTIVE",
+              "granted_mj": 500,
+              "consumed_mj": 0,
+              "released_mj": 0,
+              "unspent_mj": 500
+            }
+          ],
+          "budget_mj": 800,
+          "committed_mj": 500,
+          "available_mj": 300,
+          "deficit_mj": 0
+        }
+      },
+      "steps": [
+        {
+          "step_id": "ES-09-dispatch",
+          "kind": "PRE_CUTOFF_DISPATCH",
+          "control_sequence": 1,
+          "inputs": {
+            "dispatch_ref": "es-09-dispatch-001",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_revision": 1,
+            "dispatch_safety_epoch": 1,
+            "authorized_step_bound_mj": 100,
+            "dispatch_control_sequence": 1
+          },
+          "expected": {
+            "decision": "DISPATCH_PERMITTED",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 1,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-09-cutoff",
+          "kind": "SAFETY_CUTOFF",
+          "inputs": {
+            "control_sequence": 2,
+            "emergency_stop_requested": true,
+            "immediate_cutoff_required": true,
+            "checkpoint_available": false,
+            "checkpoint_policy_permitted": false,
+            "ledger_lock_available": false,
+            "audit_sink_available": false
+          },
+          "expected": {
+            "transition_reason": "HALT_REQUIRED",
+            "halt_causes": [
+              "EMERGENCY_STOP_REQUESTED"
+            ],
+            "operating_mode": "SLEEP_HALT",
+            "safety_epoch": 2,
+            "emergency_latched": true,
+            "admission_gate_open": false,
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "EXECUTING",
+              "task-b": "PENDING"
+            },
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "logical_cutoff_initiated": true,
+            "checkpoint_attempted": false,
+            "accepted_results": 0,
+            "ledger_revision_unchanged": true,
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 2,
+              "accounting_status": "RECONCILED",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            }
+          }
+        },
+        {
+          "step_id": "ES-09-mark-uncertain",
+          "kind": "COMMITTED_EVENT",
+          "control_sequence": 3,
+          "event": {
+            "ledger_id": "ledger-shared-001",
+            "accounting_boundary_id": "boundary-shared-001",
+            "accounting_mode": "SIMULATED",
+            "safety_epoch": 2,
+            "schema_version": "0.1.0",
+            "event_id": "es-09-mark-uncertain",
+            "sequence": 2,
+            "previous_event_ref": "ledger-event-001",
+            "previous_revision": 1,
+            "resulting_revision": 2,
+            "recorded_at": "2026-12-23T00:00:03Z",
+            "controller_id": "fixture-controller",
+            "operation": "MARK_UNCERTAIN",
+            "amount_mj": 0,
+            "reason": "Pre-cutoff dispatch is known, but actual consumption cannot be established. Do not invent a debit or release.",
+            "evidence_refs": [
+              "es-09-uncertain-report"
+            ],
+            "resulting_snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 2,
+              "safety_epoch": 2,
+              "accounting_status": "UNCERTAIN",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            }
+          },
+          "evidence": {
+            "evidence_id": "es-09-uncertain-report",
+            "evidence_type": "ACCOUNTING_UNCERTAINTY_INPUT",
+            "dispatch_ref": "es-09-dispatch-001",
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "authorization_ref": "auth-a",
+            "dispatch_revision": 1,
+            "dispatch_safety_epoch": 1,
+            "authorized_step_bound_mj": 100,
+            "dispatch_control_sequence": 1,
+            "actual_dispatch_occurred": true,
+            "actual_consumption_known": false,
+            "unresolved_observation_ref": "es-09-missing-consumption",
+            "accounting_revision": 1,
+            "reason": "Pre-cutoff dispatch is known, but actual consumption cannot be established. Do not invent a debit or release."
+          },
+          "expected": {
+            "decision": "COMMIT",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "EXECUTING",
+              "task-b": "PENDING"
+            },
+            "accepted_results": 0
+          }
+        },
+        {
+          "step_id": "ES-09-release-unresolved",
+          "kind": "REJECTED_PROPOSAL",
+          "control_sequence": 4,
+          "proposal": {
+            "operation": "RELEASE",
+            "ledger_id": "ledger-shared-001",
+            "previous_revision": 2,
+            "safety_epoch": 2,
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "allocation_id": "allocation-a-001",
+            "admission_commit_id": "admission-a-001",
+            "execution_plan_ref": "plan-a-original",
+            "amount_mj": 500,
+            "authorization_ref": "auth-a",
+            "unresolved_observation_ref": "es-09-missing-consumption"
+          },
+          "expected": {
+            "decision": "DENY",
+            "violation_code": "RECONCILIATION_REQUIRED",
+            "snapshot": {
+              "ledger_id": "ledger-shared-001",
+              "accounting_boundary_id": "boundary-shared-001",
+              "accounting_mode": "SIMULATED",
+              "revision": 2,
+              "safety_epoch": 2,
+              "accounting_status": "UNCERTAIN",
+              "battery_energy_mj": 1000,
+              "safety_reserve_mj": 200,
+              "allocations": [
+                {
+                  "task_id": "task-a",
+                  "attempt_id": "attempt-a-001",
+                  "allocation_id": "allocation-a-001",
+                  "admission_commit_id": "admission-a-001",
+                  "execution_plan_ref": "plan-a-original",
+                  "status": "ACTIVE",
+                  "granted_mj": 500,
+                  "consumed_mj": 0,
+                  "released_mj": 0,
+                  "unspent_mj": 500
+                }
+              ],
+              "budget_mj": 800,
+              "committed_mj": 500,
+              "available_mj": 300,
+              "deficit_mj": 0
+            },
+            "ordinary_permission_change": false,
+            "accepted_results": 0,
+            "reconciliation_pending": true,
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            }
+          }
+        }
+      ],
+      "notes": [
+        "Final state is an intentionally intermediate reconciliation state, not a stable reconciled controller snapshot. EXECUTING is historical lifecycle state only; effective permission is revoked. Reconcile known consumption and dispose the task to HOLD or ABORTED when safe; do not prematurely release the unresolved commitment."
+      ]
+    }
+  ],
+  "limitations": [
+    "All checks are logical reference simulation. No hardware cutoff, durable logging, real concurrency, or live authorization is proved.",
+    "The existing Phase 4 validator must be extended before these fixtures become CI coverage.",
+    "P4-10, P4-11 and P4-23 are target contracts, not a claim of completed conformance."
+  ]
+}
