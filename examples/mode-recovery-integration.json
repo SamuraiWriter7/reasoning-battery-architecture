@@ -1,0 +1,2485 @@
+{
+  "schema_version": "0.1.0",
+  "scenario_id": "mode-recovery-integration-001",
+  "profile": "PHASE4_SIMULATED_RELEASE_ON_HOLD",
+  "description": "Phase 4D logical mode transitions, persistent emergency latch and bounded recovery. Independent cases with explicit trusted-clock intervals.",
+  "case_ids": [
+    "P4-12",
+    "P4-13",
+    "P4-14"
+  ],
+  "companion_specs": [
+    "specs/mode-transition-protocol.md",
+    "specs/safe-halt-protocol.md",
+    "specs/recovery-protocol.md",
+    "specs/invariants.md"
+  ],
+  "baseline_fixture": "examples/emergency-safety-epoch.json",
+  "event_schema": "schemas/energy-ledger-event.schema.json",
+  "configuration": {
+    "high_down_soc": 80,
+    "high_up_soc": 85,
+    "normal_down_soc": 40,
+    "normal_up_soc": 48,
+    "halt_soc": 10,
+    "recovery_soc": 15,
+    "upward_dwell_ms": 30000,
+    "recovery_stable_ms": 30000,
+    "recovery_timeout_ms": 60000
+  },
+  "case_contract": [
+    "Each case starts independently. Input observations are simulated current controller inputs; expected fields are assertions only.",
+    "CONTROL_TICK evaluates mandatory halt and required degradation before an explicitly requested optional upward transition. A request cannot skip a level. A timer starts only at a current eligible observation; interval_trusted certifies continuity since the preceding observation in this simulation, never two isolated samples.",
+    "Reset or restart never grants task permission. Charging is a ledger observation, not recovery authorization. An untrusted persisted latch fails closed.",
+    "RECOVERY_CHECK has a fresh attempt ID, authorization, finite time limit and bounded control budget independent of task allocations. Recovery observation/control is a zero-actual-consumption simulation; it cannot be treated as proof of a physical budget or measured check cost.",
+    "Recovery may only enter ECO_REUSE after a PASSED result for the current attempt, all current guards satisfied, and before timeout. A stale report is denied and does not replace the pending attempt.",
+    "System recovery does not resume HOLD or PENDING tasks. A task needs fresh readmission, even if its earlier allocation was closed.",
+    "Only CHARGE commits a new ledger event in this fixture. Other steps change control state, effective safety epoch or authorization; they do not fabricate energy."
+  ],
+  "cases": [
+    {
+      "case_id": "MR-01",
+      "title": "ECO_REUSE upward dwell at 29 and 30 seconds",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-01",
+        "snapshot": {
+          "ledger_id": "ledger-mr-01",
+          "accounting_boundary_id": "boundary-mr-01",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "ECO_REUSE",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-01-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-01-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 29000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "DENY_DWELL",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-01-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "UPWARD_TRANSITION",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-02",
+      "title": "Interrupted eligibility resets the upward dwell timer",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-02",
+        "snapshot": {
+          "ledger_id": "ledger-mr-02",
+          "accounting_boundary_id": "boundary-mr-02",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "NORMAL",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-02-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 85,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-02-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 20000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 84,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "DENY_UPWARD_GUARDS",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-02-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 21000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 85,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 21000,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-02-04",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 50000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 85,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "DENY_DWELL",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 21000,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-02-05",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 51000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 85,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "UPWARD_TRANSITION",
+            "operating_mode": "HIGH_POWER",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-03",
+      "title": "Direct upward skip forbidden even after continuous dwell",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-03",
+        "snapshot": {
+          "ledger_id": "ledger-mr-03",
+          "accounting_boundary_id": "boundary-mr-03",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "ECO_REUSE",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-03-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-03-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "DENY_ILLEGAL_EDGE",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-03-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "UPWARD_TRANSITION",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-04",
+      "title": "Required direct degradation bypasses dwell",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-04",
+        "snapshot": {
+          "ledger_id": "ledger-mr-04",
+          "accounting_boundary_id": "boundary-mr-04",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "HIGH_POWER",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-04-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 30,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "HIGH_POWER"
+          },
+          "expected": {
+            "decision": "REQUIRED_DEGRADATION",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-05",
+      "title": "Charging and trusted restart retain latch; reset alone does not recover",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-05",
+        "snapshot": {
+          "ledger_id": "ledger-mr-05",
+          "accounting_boundary_id": "boundary-mr-05",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": true,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-05-01",
+          "kind": "COMMITTED_CHARGE",
+          "inputs": {
+            "event": {
+              "ledger_id": "ledger-mr-05",
+              "accounting_boundary_id": "boundary-mr-05",
+              "accounting_mode": "SIMULATED",
+              "safety_epoch": 2,
+              "schema_version": "0.1.0",
+              "event_id": "mr-05-charge",
+              "sequence": 1,
+              "previous_event_ref": null,
+              "initial_snapshot_ref": "snapshot-mr-05",
+              "previous_revision": 0,
+              "resulting_revision": 1,
+              "recorded_at": "2026-12-25T00:00:01Z",
+              "controller_id": "fixture-controller",
+              "operation": "CHARGE",
+              "amount_mj": 200,
+              "reason": "Observed charging while an emergency latch remains active.",
+              "evidence_refs": [
+                "mr-05-charge-observation"
+              ],
+              "resulting_snapshot": {
+                "ledger_id": "ledger-mr-05",
+                "accounting_boundary_id": "boundary-mr-05",
+                "accounting_mode": "SIMULATED",
+                "revision": 1,
+                "safety_epoch": 2,
+                "battery_energy_mj": 1200,
+                "safety_reserve_mj": 200,
+                "allocations": [],
+                "accounting_status": "RECONCILED",
+                "budget_mj": 1000,
+                "committed_mj": 0,
+                "available_mj": 1000,
+                "deficit_mj": 0
+              }
+            },
+            "evidence": {
+              "evidence_id": "mr-05-charge-observation",
+              "evidence_type": "CHARGE_OBSERVATION",
+              "observed_charge_mj": 200,
+              "accounting_revision": 0
+            }
+          },
+          "expected": {
+            "decision": "COMMIT",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "snapshot": {
+              "ledger_id": "ledger-mr-05",
+              "accounting_boundary_id": "boundary-mr-05",
+              "accounting_mode": "SIMULATED",
+              "revision": 1,
+              "safety_epoch": 2,
+              "battery_energy_mj": 1200,
+              "safety_reserve_mj": 200,
+              "allocations": [],
+              "accounting_status": "RECONCILED",
+              "budget_mj": 1000,
+              "committed_mj": 0,
+              "available_mj": 1000,
+              "deficit_mj": 0
+            },
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-05-02",
+          "kind": "RESTART",
+          "inputs": {
+            "persisted_state_trusted": true,
+            "persisted_emergency_latched": true,
+            "new_clock_id": "clock-2",
+            "monotonic_ms": 0
+          },
+          "expected": {
+            "decision": "RESTART_HALTED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-05-03",
+          "kind": "RESET_LATCH",
+          "inputs": {
+            "authorization_valid": false,
+            "initiating_condition_resolved": true,
+            "current_safety_checks_passed": true
+          },
+          "expected": {
+            "decision": "DENY_RESET",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-05-04",
+          "kind": "RESET_LATCH",
+          "inputs": {
+            "authorization_valid": true,
+            "initiating_condition_resolved": true,
+            "current_safety_checks_passed": true
+          },
+          "expected": {
+            "decision": "LATCH_RESET",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-05-05",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 1000,
+            "clock_id": "clock-2",
+            "interval_trusted": true,
+            "soc_percent": 100,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-06",
+      "title": "Untrusted persisted latch fails closed",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-06",
+        "snapshot": {
+          "ledger_id": "ledger-mr-06",
+          "accounting_boundary_id": "boundary-mr-06",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": true,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-06-01",
+          "kind": "RESTART",
+          "inputs": {
+            "persisted_state_trusted": false,
+            "persisted_emergency_latched": null,
+            "new_clock_id": "clock-2",
+            "monotonic_ms": 0
+          },
+          "expected": {
+            "decision": "FAIL_CLOSED_RESTART",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": false,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-06-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-2",
+            "interval_trusted": true,
+            "soc_percent": 100,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": false,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-07",
+      "title": "Recovery stability and current attempt success; held task not resumed",
+      "baseline": {
+        "kind": "EMERGENCY_CASE_FINAL",
+        "initial_snapshot_id": "snapshot-mr-07",
+        "snapshot": {
+          "ledger_id": "ledger-shared-001",
+          "accounting_boundary_id": "boundary-shared-001",
+          "accounting_mode": "SIMULATED",
+          "revision": 3,
+          "safety_epoch": 2,
+          "accounting_status": "RECONCILED",
+          "battery_energy_mj": 900,
+          "safety_reserve_mj": 200,
+          "allocations": [
+            {
+              "task_id": "task-a",
+              "attempt_id": "attempt-a-001",
+              "allocation_id": "allocation-a-001",
+              "admission_commit_id": "admission-a-001",
+              "execution_plan_ref": "plan-a-original",
+              "status": "CLOSED",
+              "granted_mj": 500,
+              "consumed_mj": 100,
+              "released_mj": 400,
+              "unspent_mj": 0
+            }
+          ],
+          "budget_mj": 700,
+          "committed_mj": 0,
+          "available_mj": 700,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": true,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {
+            "task-a": false,
+            "task-b": false
+          },
+          "task_states": {
+            "task-a": "HOLD",
+            "task-b": "PENDING"
+          }
+        },
+        "source_case_id": "ES-08",
+        "source_step_id": "ES-08-release",
+        "task_cumulative_consumption_mj": {
+          "task-a": 100,
+          "task-b": 0
+        },
+        "task_attempts_used": {
+          "task-a": 1,
+          "task-b": 0
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-07-01",
+          "kind": "RESET_LATCH",
+          "inputs": {
+            "authorization_valid": true,
+            "initiating_condition_resolved": true,
+            "current_safety_checks_passed": true
+          },
+          "expected": {
+            "decision": "LATCH_RESET",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 15,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 20000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 14,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-04",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 21000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 15,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 21000,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-05",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 50000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 15,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 21000,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-06",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 51000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-07-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-07",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 21000,
+            "recovery_attempt_ref": "mr-07-attempt-1",
+            "recovery_started_ms": 51000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-07",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 52000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-07-attempt-1",
+            "reported_status": "PASSED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "RECOVERY_PASSED",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        },
+        {
+          "step_id": "MR-07-08",
+          "kind": "REQUEST_TASK_RESUME",
+          "inputs": {
+            "task_id": "task-a",
+            "attempt_id": "attempt-a-001",
+            "safety_epoch": 1,
+            "readmission_completed": false
+          },
+          "expected": {
+            "decision": "DENY_FRESH_READMISSION_REQUIRED",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {
+              "task-a": false,
+              "task-b": false
+            },
+            "task_states": {
+              "task-a": "HOLD",
+              "task-b": "PENDING"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-08",
+      "title": "Recovery check failure invalidates the attempt",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-08",
+        "snapshot": {
+          "ledger_id": "ledger-mr-08",
+          "accounting_boundary_id": "boundary-mr-08",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-08-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-08-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-08-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-08",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": "mr-08-attempt-1",
+            "recovery_started_ms": 30000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-08-03",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-08-attempt-1",
+            "reported_status": "FAILED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "RECOVERY_FAILED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-09",
+      "title": "Recovery check timeout invalidates the attempt",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-09",
+        "snapshot": {
+          "ledger_id": "ledger-mr-09",
+          "accounting_boundary_id": "boundary-mr-09",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-09-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-09-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-09-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-09",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": "mr-09-attempt-1",
+            "recovery_started_ms": 30000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-09-03",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 91000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-09-attempt-1",
+            "reported_status": "PASSED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "RECOVERY_FAILED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-10",
+      "title": "Recovery eligibility lost during checks",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-10",
+        "snapshot": {
+          "ledger_id": "ledger-mr-10",
+          "accounting_boundary_id": "boundary-mr-10",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-10-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-10-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-10-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-10",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": "mr-10-attempt-1",
+            "recovery_started_ms": 30000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-10-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 14,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "RECOVERY_FAILED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-11",
+      "title": "Emergency overrides a PASSED recovery result",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-11",
+        "snapshot": {
+          "ledger_id": "ledger-mr-11",
+          "accounting_boundary_id": "boundary-mr-11",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-11-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-11-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-11-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-11",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": "mr-11-attempt-1",
+            "recovery_started_ms": 30000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-11-03",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": true,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-11-attempt-1",
+            "reported_status": "PASSED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "HALT_REQUIRED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": true,
+            "latch_trusted": true,
+            "safety_epoch": 3,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-12",
+      "title": "Stale result cannot authorize a newer recovery attempt",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-12",
+        "snapshot": {
+          "ledger_id": "ledger-mr-12",
+          "accounting_boundary_id": "boundary-mr-12",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "SLEEP_HALT",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-12-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 30000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-12-attempt-1",
+            "recovery_control_authorization_ref": "recovery-control-mr-12",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 0,
+            "recovery_attempt_ref": "mr-12-attempt-1",
+            "recovery_started_ms": 30000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-03",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-12-attempt-1",
+            "reported_status": "FAILED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "RECOVERY_FAILED",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-04",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 32000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "SLEEP_HALT",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 32000,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-05",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 62000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "new_recovery_attempt_ref": "mr-12-attempt-2",
+            "recovery_control_authorization_ref": "recovery-control-mr-12",
+            "recovery_control_authorized": true,
+            "recovery_control_energy_bound_mj": 10,
+            "recovery_control_actual_mj": 0,
+            "recovery_control_timeout_ms": 60000
+          },
+          "expected": {
+            "decision": "RECOVERY_ENTRY",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 32000,
+            "recovery_attempt_ref": "mr-12-attempt-2",
+            "recovery_started_ms": 62000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-06",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 63000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-12-attempt-1",
+            "reported_status": "PASSED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "DENY_STALE_RECOVERY_RESULT",
+            "operating_mode": "RECOVERY_CHECK",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": 32000,
+            "recovery_attempt_ref": "mr-12-attempt-2",
+            "recovery_started_ms": 62000,
+            "recovery_check_status": "PENDING",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-12-07",
+          "kind": "RECOVERY_RESULT",
+          "inputs": {
+            "monotonic_ms": 64000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 90,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": true,
+            "requested_mode": null,
+            "report_attempt_ref": "mr-12-attempt-2",
+            "reported_status": "PASSED",
+            "checks": {
+              "safety": true,
+              "authorization": true,
+              "persistence": true,
+              "checkpoint": true,
+              "accounting": true,
+              "task_isolation": true
+            }
+          },
+          "expected": {
+            "decision": "RECOVERY_PASSED",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "MR-13",
+      "title": "Untrusted clock interval cannot satisfy dwell",
+      "baseline": {
+        "kind": "EXPLICIT_INITIAL",
+        "initial_snapshot_id": "snapshot-mr-13",
+        "snapshot": {
+          "ledger_id": "ledger-mr-13",
+          "accounting_boundary_id": "boundary-mr-13",
+          "accounting_mode": "SIMULATED",
+          "revision": 0,
+          "safety_epoch": 2,
+          "battery_energy_mj": 1000,
+          "safety_reserve_mj": 200,
+          "allocations": [],
+          "accounting_status": "RECONCILED",
+          "budget_mj": 800,
+          "committed_mj": 0,
+          "available_mj": 800,
+          "deficit_mj": 0
+        },
+        "controller": {
+          "operating_mode": "ECO_REUSE",
+          "emergency_latched": false,
+          "latch_trusted": true,
+          "safety_epoch": 2,
+          "clock_id": "clock-1",
+          "last_monotonic_ms": 0,
+          "upward_eligible_since_ms": null,
+          "recovery_eligible_since_ms": null,
+          "recovery_attempt_ref": null,
+          "recovery_started_ms": null,
+          "recovery_check_status": "NOT_STARTED",
+          "ordinary_permission": {},
+          "task_states": {}
+        }
+      },
+      "steps": [
+        {
+          "step_id": "MR-13-01",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 0,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "STAY",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 0,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-13-02",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 31000,
+            "clock_id": "clock-1",
+            "interval_trusted": false,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "DENY_DWELL",
+            "operating_mode": "ECO_REUSE",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": 31000,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        },
+        {
+          "step_id": "MR-13-03",
+          "kind": "CONTROL_TICK",
+          "inputs": {
+            "monotonic_ms": 61000,
+            "clock_id": "clock-1",
+            "interval_trusted": true,
+            "soc_percent": 48,
+            "safety_telemetry_valid": true,
+            "power_safe": true,
+            "thermal_safe": true,
+            "mode_permissions": {
+              "HIGH_POWER": true,
+              "NORMAL": true,
+              "ECO_REUSE": true
+            },
+            "emergency_stop_requested": false,
+            "external_halt_required": false,
+            "recovery_authorized": false,
+            "requested_mode": "NORMAL"
+          },
+          "expected": {
+            "decision": "UPWARD_TRANSITION",
+            "operating_mode": "NORMAL",
+            "emergency_latched": false,
+            "latch_trusted": true,
+            "safety_epoch": 2,
+            "upward_eligible_since_ms": null,
+            "recovery_eligible_since_ms": null,
+            "recovery_attempt_ref": null,
+            "recovery_started_ms": null,
+            "recovery_check_status": "NOT_STARTED",
+            "ordinary_permission": {},
+            "task_states": {}
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Logical test inputs only; no physical clock continuity, hardware power, persistence or real recovery control energy is proved.",
+    "Full P4-12/13/14 coverage requires integration into the authoritative Phase 4 validator.",
+    "P4-16 task-mode incompatibility and fresh task admission are separate follow-up cases."
+  ]
+}
