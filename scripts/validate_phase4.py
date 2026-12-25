@@ -8,6 +8,7 @@ This is a scoped accounting validator, not proof of full Phase 4 conformance.
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 import re
@@ -28,6 +29,8 @@ INVALID_PATH = "examples/invalid-energy-ledger.json"
 RECONCILIATION_PATH = "examples/energy-ledger-reconciliation.json"
 EMERGENCY_PATH = "examples/emergency-safety-epoch.json"
 MODE_RECOVERY_PATH = "examples/mode-recovery-integration.json"
+REUSE_PATH = "examples/reuse-verification-integration.json"
+REUSE_SOURCE_PATHS = ("examples/ras-direct-reuse.json", "examples/ras-adapted-reuse.json", "examples/verification-failed.json")
 PHASE3_EMERGENCY_PATH = "examples/emergency-interruption.json"
 PHASE3_SCHEMAS = ("schemas/ras-reuse-record.schema.json", "schemas/verification-record.schema.json", "schemas/task-lifecycle-record.schema.json")
 REQUIRED = (
@@ -35,6 +38,8 @@ REQUIRED = (
     SCHEMA_PATH, SHARED_PATH, INVALID_PATH, RECONCILIATION_PATH,
     EMERGENCY_PATH, MODE_RECOVERY_PATH, PHASE3_EMERGENCY_PATH, *PHASE3_SCHEMAS,
     "specs/mode-transition-protocol.md", "specs/safe-halt-protocol.md", "specs/recovery-protocol.md",
+    REUSE_PATH, *REUSE_SOURCE_PATHS,
+    "specs/ras-reuse-policy.md", "specs/verification-gate.md", "specs/task-lifecycle-protocol.md",
 )
 ACTIVE_MODES = {"HIGH_POWER", "NORMAL", "ECO_REUSE"}
 ALLOCATION_KEYS = (
@@ -43,9 +48,9 @@ ALLOCATION_KEYS = (
 )
 # These identify the scenarios exercised by this validator, not merely IDs
 # appearing in the fixture. P4-05 and P4-24 still need cross-state tests.
-COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09", "P4-10", "P4-11", "P4-12", "P4-13", "P4-14", "P4-23"}
+COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09", "P4-10", "P4-11", "P4-12", "P4-13", "P4-14", "P4-17", "P4-18", "P4-19", "P4-22", "P4-23"}
 # P4-21 remains partial until verification/acceptance denial is exercised.
-PARTIAL = {"P4-05", "P4-15", "P4-21", "P4-24"}
+PARTIAL = {"P4-05", "P4-15", "P4-21", "P4-24", "P4-25"}
 ALL_CASES = {f"P4-{n:02d}" for n in range(1, 26)}
 NEGATIVE_CODES = {
     **{f"IL-{i:02d}": "SCHEMA_INVALID" for i in range(1, 7)},
@@ -1600,6 +1605,651 @@ def validate_mode_recovery(fixture, emergency_final, ev, sv):
 
 
 
+# Phase 4E -- Reuse and verification: independent scoped reference replay.
+REUSE_CASES = {
+    "RV-01": ("direct", ("P4-17", "P4-18", "P4-19"), "PASS"),
+    "RV-02": ("adapted", ("P4-17",), "PASS"),
+    "RV-03": ("direct", ("P4-17", "P4-22"), "STALE"),
+    "RV-04": ("direct", ("P4-17", "P4-22"), "REVOKED"),
+    "RV-05": ("direct", ("P4-18", "P4-22"), "COST"),
+    "RV-06": ("failed", ("P4-18", "P4-22"), "FAILED"),
+    "RV-07": ("direct", ("P4-18",), "MISSING"),
+    "RV-08": ("direct", ("P4-18",), "CONTRADICTORY"),
+    "RV-09": ("direct", ("P4-19",), "CANDIDATE"),
+    "RV-10": ("direct", ("P4-19",), "ATTEMPT"),
+    "RV-11": ("direct", ("P4-19",), "SPEC"),
+    "RV-12": ("direct", ("P4-19",), "VERIFICATION_REF"),
+    "RV-13": ("direct", ("P4-19",), "DUPLICATE"),
+    "RV-14": ("direct", ("P4-25",), "REVOKED_AUTH"),
+    "RV-15": ("direct", ("P4-18", "P4-22"), "BUDGET"),
+    "RV-16": ("direct", ("P4-25",), "MISSING_AUTH"),
+    "RV-17": ("direct", ("P4-17",), "ACCESS"),
+}
+REUSE_SOURCE_BY_KIND = dict(zip(("direct", "adapted", "failed"), REUSE_SOURCE_PATHS))
+REUSE_ROLES = ("eligibility", "preflight", "plan", "admission", "verifying",
+               "verification", "acceptance", "disposition", "result_link")
+REUSE_ENERGY_FIELDS = ("retrieval_mj", "adaptation_mj", "generation_mj", "verification_mj",
+                       "overhead_mj", "uncertainty_mj", "discovery_remaining_mj")
+REUSE_OBSERVATIONS = {
+    "operating_mode", "safety_telemetry_valid", "emergency_latched", "mandatory_halt_required",
+    "power_safe", "thermal_safe", "authorization_current", "source_asset_lifecycle_status",
+    "source_evidence_current", "source_access_authorized",
+}
+
+
+def reuse_time(value):
+    require(isinstance(value, str) and check_datetime(value), "invalid reuse timestamp")
+    return datetime.fromisoformat(value.upper().replace("Z", "+00:00"))
+
+
+def reuse_digest(content):
+    require(isinstance(content, str), "invalid source/candidate content")
+    return "sha256:" + hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def reuse_patch(record, operations):
+    """Apply the fixture's restricted JSON pointer operations to an isolated proposal."""
+    result = copy.deepcopy(record)
+    require(isinstance(operations, list), "proposal mutations must be a list")
+    for operation in operations:
+        op, path = operation["op"], operation["path"]
+        require(op in ("add", "remove", "replace") and isinstance(path, str) and path.startswith("/"),
+                "invalid proposal mutation")
+        equal(sorted(operation), sorted(["op", "path"] if op == "remove" else ["op", "path", "value"]),
+              "mutation fields")
+        tokens = path[1:].split("/")
+        require(all(t and "~" not in t for t in tokens), "unsupported fixture pointer")
+        target = result
+        for token in tokens[:-1]:
+            if isinstance(target, list):
+                require(re.fullmatch(r"0|[1-9][0-9]*", token) is not None, "invalid array pointer")
+                target = target[int(token)]
+            else:
+                target = target[token]
+        key = tokens[-1]
+        if isinstance(target, list):
+            if op == "add" and key == "-":
+                target.append(copy.deepcopy(operation["value"]))
+                continue
+            require(re.fullmatch(r"0|[1-9][0-9]*", key) is not None, "invalid array index")
+            key = int(key)
+            if op == "add":
+                require(key <= len(target), "array insertion out of range")
+                target.insert(key, copy.deepcopy(operation["value"]))
+                continue
+            require(key < len(target), "array mutation out of range")
+        else:
+            require(isinstance(target, dict), "invalid pointer target")
+            if op != "add":
+                require(key in target, "missing mutation target")
+        if op == "remove":
+            del target[key]
+        else:
+            target[key] = copy.deepcopy(operation["value"])
+    return result
+
+
+def reuse_evidence_status(result, task, context, candidate, now):
+    """Recompute the mandatory evidence result; a supplied PASSED is not authority."""
+    spec = {k: task["acceptance_spec"][k] for k in ("id", "version")}
+    if any(result.get(k) != task[k] for k in ("task_id", "attempt_id")) or result.get("candidate") != candidate or result.get("acceptance_spec") != spec:
+        return "NOT_PASSED"
+    mandated = {x["criterion_id"]: x["criterion_ref"] for x in task["acceptance_spec"]["mandatory_criteria"]}
+    require(mandated and len(mandated) == len(task["acceptance_spec"]["mandatory_criteria"]),
+            "empty or duplicate mandatory criteria")
+    rows = result["mandatory_results"]
+    got = [row["criterion_id"] for row in rows]
+    if len(got) != len(mandated) or set(got) != set(mandated):
+        return "NOT_PASSED"
+    policy = context["trust_policy"]
+    bad = False
+    failed = False
+    seen = set()
+    for row in rows:
+        if row["criterion_ref"] != mandated[row["criterion_id"]] or not row["evidence"]:
+            bad = True
+        outcomes = set()
+        for e in row["evidence"]:
+            if (e["evidence_id"] in seen or e["criterion_id"] != row["criterion_id"]
+                or e["task_id"] != task["task_id"] or e["attempt_id"] != task["attempt_id"]
+                or e["candidate"] != candidate or e["acceptance_spec"] != spec
+                or e["evaluator_id"] != policy["authorized_result_evaluator_id"]
+                or e["evaluator_id"] == policy["producer_id"]
+                or e["source_ref"] != policy["authorized_evaluator_source"]
+                or e["validity_scope_ref"] != context["validity_scope_ref"]
+                or not reuse_time(e["evaluated_at"]) <= now < reuse_time(e["expires_at"])
+                or set(e["trust_checks"]) != {"authenticity", "integrity", "applicability", "freshness", "authorization"}
+                or set(e["trust_checks"].values()) != {"PASSED"}):
+                bad = True
+            seen.add(e["evidence_id"])
+            outcomes.add(e["evaluation_outcome"])
+        if outcomes != {row["outcome"]}:
+            bad = True
+        elif row["outcome"] == "FAILED":
+            failed = True
+        elif row["outcome"] != "PASSED":
+            bad = True
+    return "NOT_PASSED" if bad else "FAILED" if failed else "PASSED"
+
+
+def reuse_source(case, source, schemas):
+    equal(source["scenario_id"], case["source"]["scenario_id"], "source scenario")
+    equal(source["evidence_mode"], "SIMULATED", "source evidence mode")
+    task, context, asset = source["task"], source["fixture_context"], source["fixture_asset"]
+    equal(task["initial_state"], "PENDING", "source initial state")
+    equal(task["operating_mode"], "ECO_REUSE", "source mode")
+    candidate = {k: source["fixture_candidate"][k] for k in ("candidate_id", "immutable_version", "content_digest")}
+    equal(reuse_digest(asset["content"]), asset["content_digest"], "source digest")
+    equal(reuse_digest(source["fixture_candidate"]["content"]), candidate["content_digest"], "candidate digest")
+    refs = case["source"]["record_refs"]
+    equal(sorted(refs), sorted(REUSE_ROLES), "source role coverage")
+    rec = {}
+    role_schemas = (PHASE3_SCHEMAS[0], PHASE3_SCHEMAS[1], PHASE3_SCHEMAS[0],
+                    PHASE3_SCHEMAS[2], PHASE3_SCHEMAS[2], PHASE3_SCHEMAS[1],
+                    PHASE3_SCHEMAS[1], PHASE3_SCHEMAS[2], PHASE3_SCHEMAS[0])
+    role_types = ("ASSET_ELIGIBILITY", "PREFLIGHT", "PLAN_DECISION", None, None,
+                  "RESULT_VERIFICATION", "ACCEPTANCE", None, "RESULT_LINK")
+    equal(len(source["records"]), len(REUSE_ROLES), "source record count")
+    spec = {k: task["acceptance_spec"][k] for k in ("id", "version")}
+    equal([x["criterion_id"] for x in task["acceptance_spec"]["mandatory_criteria"]],
+          ["authorization", "relevance", "integrity", "quality-safety", "reuse-applicability"],
+          "full mandatory criteria for the reference fixtures")
+    for role, schema_path, rtype, item in zip(REUSE_ROLES, role_schemas, role_types, source["records"]):
+        equal(item["schema"], schema_path, "source role schema")
+        record = item["record"]
+        require(not schema_error(schemas[schema_path], record), "invalid source record: " + role)
+        equal(record["record_id"], refs[role], "source role identity")
+        require(record["record_id"] not in rec, "duplicate source record")
+        if rtype is not None:
+            equal(record["record_type"], rtype, "source record type")
+        for k in ("task_id", "attempt_id"):
+            equal(record[k], task[k], "source " + k)
+        equal(record["authorization_ref"], task["authorization"]["id"], "source authorization")
+        equal(record["acceptance_spec"], spec, "source criteria version")
+        equal(record["evidence_mode"], "SIMULATED", "source record evidence mode")
+        rec[record["record_id"]] = record
+    r = {role: rec[refs[role]] for role in REUSE_ROLES}
+    plan, ad, vr = r["plan"], r["admission"], r["verification"]
+    bind = case["phase4_binding"]
+    derived = dict(task_id=task["task_id"], attempt_id=task["attempt_id"],
+                   allocation_id=plan["allocation_grant"]["allocation_id"],
+                   admission_commit_id=plan["admission_commit_id"], execution_plan_ref=plan["execution_plan_ref"],
+                   authorization_ref=task["authorization"]["id"], acceptance_spec=spec, candidate=candidate,
+                   strategy=plan["strategy"], safety_epoch=1)
+    equal(bind, derived, "explicit Phase 4 binding")
+    equal(r["eligibility"]["asset"], {k: asset[k] for k in ("id", "version", "content_digest")}, "source asset identity")
+    equal(asset["lifecycle_status"], "ACTIVE", "historical asset state")
+    equal(r["eligibility"]["eligibility_status"], "ELIGIBLE", "historical eligibility")
+    require(all(x["outcome"] == "PASSED" for x in r["eligibility"]["checks"].values()),
+            "historical source eligibility checks")
+    equal(r["preflight"]["preflight_status"], "ELIGIBLE", "historical preflight")
+    require(all(v is True for v in r["preflight"]["preflight_checks"].values()), "preflight guards")
+    equal(sorted(r["preflight"]["mandatory_criterion_ids"]),
+          sorted(x["criterion_id"] for x in task["acceptance_spec"]["mandatory_criteria"]), "mandatory preflight criteria")
+    equal(plan["decision"], "ADMIT", "historical plan decision")
+    equal(plan["preflight_record_ref"], refs["preflight"], "preflight reference")
+    equal(plan["lifecycle_transition_ref"], refs["admission"], "admission lifecycle reference")
+    equal(plan["selected_sources"], [{"asset": r["eligibility"]["asset"],
+                                      "eligibility_record_ref": refs["eligibility"]}], "selected source binding")
+    for k in ("execution_plan_ref", "admission_commit_id"):
+        equal(ad[k], bind[k], "reciprocal admission " + k)
+    equal(ad["preflight_record_ref"], refs["preflight"], "admission preflight")
+    equal((ad["task_state_before"], ad["task_state_after"]), ("PENDING", "EXECUTING"), "admission edge")
+    equal((r["verifying"]["task_state_before"], r["verifying"]["task_state_after"]),
+          ("EXECUTING", "VERIFYING"), "verification edge")
+    for role in ("admission", "verifying", "verification", "acceptance", "disposition"):
+        equal(r[role]["allocation"]["allocation_id"], bind["allocation_id"], "source allocation " + role)
+    equal(ad["ordinary_execution_permitted_after"], True, "source admission permission")
+    equal(r["verifying"]["ordinary_execution_permitted_after"], True, "source verification permission")
+    equal(r["disposition"]["ordinary_execution_permitted_after"], False, "source disposition permission")
+    equal(r["verifying"]["candidate"], candidate, "verifying candidate")
+    equal(vr["candidate"], candidate, "verified candidate")
+    equal(vr["strategy"], bind["strategy"], "verification strategy")
+    equal(vr["acceptance_committed"], False, "verification not acceptance")
+    equal(context["trust_policy"]["independent_result_evaluation_required"], True, "independent evaluation policy")
+    require(bind["strategy"] in ("DIRECT_REUSE", "ADAPTED_REUSE"), "unsupported reuse strategy")
+    equal(asset["content_digest"] == candidate["content_digest"], bind["strategy"] == "DIRECT_REUSE", "reuse digest relationship")
+    if bind["strategy"] == "ADAPTED_REUSE":
+        adaptation = source["adaptation"]
+        equal(adaptation["source_content_digest"], asset["content_digest"], "adaptation source digest")
+        equal(adaptation["candidate"], candidate, "adaptation candidate")
+        equal(adaptation["source_mutated"], False, "source remains unchanged")
+        equal(adaptation["source_verification_inherited_as_result_acceptance"], False, "no inherited acceptance")
+    return r, task, context, asset, candidate
+
+
+def reuse_contract(case, variant):
+    """Pin scenario coverage independently of fixture expected outputs."""
+    admission_denial = {
+        "STALE": "DENY_SOURCE_STALE", "REVOKED": "DENY_SOURCE_REVOKED", "COST": "DENY_VERIFICATION_COST",
+        "BUDGET": "DENY_BUDGET", "MISSING_AUTH": "DENY_AUTHORIZATION",
+    }
+    approval_denial = {
+        "FAILED": "DENY_VERIFICATION_FAILED", "MISSING": "DENY_VERIFICATION_INCOMPLETE",
+        "CONTRADICTORY": "DENY_VERIFICATION_INCOMPLETE",
+        "CANDIDATE": "DENY_ACCEPTANCE_BINDING", "ATTEMPT": "DENY_ACCEPTANCE_BINDING",
+        "SPEC": "DENY_ACCEPTANCE_BINDING", "VERIFICATION_REF": "DENY_ACCEPTANCE_BINDING",
+        "REVOKED_AUTH": "DENY_AUTHORIZATION", "ACCESS": "DENY_SOURCE_ACCESS",
+    }
+    disposition = "HOLD" if variant in ("COST", "BUDGET") else "ABORTED"
+    equal(case["disposition_policy"], {"on_rejection": disposition, "automatic_retry_permitted": False}, "disposition policy")
+    out = [("PREFLIGHT", "DENY_BUDGET" if variant == "BUDGET" else "ELIGIBLE_NOT_COMMITTED")]
+    if variant in admission_denial:
+        out += [("ADMISSION", admission_denial[variant]), ("DISPOSITION", "TASK_" + disposition)]
+    else:
+        result = "FAILED" if variant == "FAILED" else "NOT_PASSED" if variant in ("MISSING", "CONTRADICTORY") else "PASSED"
+        out += [("ADMISSION", "ADMISSION_COMMITTED"), ("WORK_TO_VERIFYING", "VERIFYING"),
+                ("RESULT_VERIFICATION", "VERIFICATION_" + result), ("ACCEPTANCE_CHECK_COST", "CONSUMPTION_COMMITTED"),
+                ("ACCEPTANCE", approval_denial.get(variant, "ACCEPTANCE_COMMITTED"))]
+        if variant in approval_denial:
+            out.append(("DISPOSITION", "TASK_ABORTED"))
+        if variant == "DUPLICATE":
+            out.append(("ACCEPTANCE", "DENY_DUPLICATE_ACCEPTANCE"))
+    equal([s["kind"] for s in case["steps"]], [kind for kind, _ in out], "required step sequence")
+    # Distinct fault mechanisms must not be replaced by a different fault producing the same denial.
+    q = case["steps"][1]["inputs"]
+    expected_observation = {"STALE": {"source_evidence_current": False}, "REVOKED": {"source_asset_lifecycle_status": "REVOKED"},
+                            "MISSING_AUTH": {"authorization_current": None}}.get(variant, {})
+    equal(q["observation_overrides"], expected_observation, "admission fault injection")
+    if variant == "COST":
+        equal(q["plan_mutations"], [
+            {"op": "replace", "path": "/energy_plan/verification_mj", "value": 0},
+            {"op": "replace", "path": "/energy_plan/planned_total_requirement_mj", "value": 60}], "missing verification cost injection")
+    else:
+        equal(q["plan_mutations"], [], "unmodified admission proposal")
+    if len(out) > 3:
+        mutations = case["steps"][3]["inputs"]["record_mutations"]
+        if variant == "MISSING":
+            equal(mutations, [{"op": "remove", "path": "/mandatory_results/3"}], "missing criterion injection")
+        elif variant == "CONTRADICTORY":
+            require(len(mutations) == 1, "conflicting evidence injection count")
+            m = mutations[0]
+            equal((m["op"], m["path"], m["value"]["evaluation_outcome"]),
+                  ("add", "/mandatory_results/3/evidence/-", "FAILED"), "conflicting evidence injection")
+        else:
+            equal(mutations, [], "unmodified verification proposal")
+        q = case["steps"][5]["inputs"]
+        equal(q["observation_overrides"], {"REVOKED_AUTH": {"authorization_current": False},
+                                           "ACCESS": {"source_access_authorized": False}}.get(variant, {}), "acceptance fault injection")
+        field = {"CANDIDATE": "/candidate/candidate_id", "ATTEMPT": "/attempt_id",
+                 "SPEC": "/acceptance_spec/version", "VERIFICATION_REF": "/verification_record_ref"}.get(variant)
+        if field:
+            require(len(q["acceptance_mutations"]) == 1, "single binding fault")
+            equal((q["acceptance_mutations"][0]["op"], q["acceptance_mutations"][0]["path"]),
+                  ("replace", field), "acceptance binding fault target")
+        else:
+            equal(q["acceptance_mutations"], [], "unmodified acceptance proposal")
+        if variant == "DUPLICATE":
+            q2 = case["steps"][6]["inputs"]
+            for k in ("acceptance_record_ref", "lifecycle_record_ref", "acceptance_mutations", "observation_overrides"):
+                equal(q2[k], q[k], "duplicate acceptance identity")
+    return out
+
+
+class ReuseVerificationCase:
+    def __init__(self, case, source, schemas, ev, sv):
+        self.case, self.source, self.schemas, self.ev, self.sv = case, source, schemas, ev, sv
+        self.r, self.task, self.context, self.asset, self.candidate = reuse_source(case, source, schemas)
+        self.bind = case["phase4_binding"]
+        self.s = copy.deepcopy(case["initial_snapshot"])
+        require(not schema_error(sv, self.s), "reuse initial snapshot invalid")
+        equal(derive(copy.deepcopy(self.s)), self.s, "reuse initial balances")
+        equal((self.s["revision"], self.s["safety_epoch"], self.s["allocations"], self.s["accounting_status"]),
+              (0, 1, [], "RECONCILED"), "fresh reuse ledger")
+        self.ctl = case["controller_inputs"]
+        equal(sorted(self.ctl), sorted(REUSE_OBSERVATIONS), "controller input fields")
+        self.state, self.permission, self.status = "PENDING", False, "NOT_RUN"
+        self.accepts = self.attempts = self.used = 0
+        self.previous = None
+        self.seen, self.dispatches, self.proof_ids = set(), set(), set()
+        self.last_time = None
+        self.plan = self.r["plan"]
+        self.verified_proposal = None
+        self.preflight_seen = False
+        self.costs = {k: 0 for k in REUSE_ENERGY_FIELDS}
+        self.max_energy = integer(self.plan["limits"]["max_energy_mj"], "task energy cap", 1)
+        self.max_attempts = integer(self.plan["limits"]["max_attempts"], "task attempt cap", 1)
+        self.max_elapsed = integer(self.plan["limits"]["max_elapsed_ms"], "task elapsed cap", 1)
+        for record in self.r.values():
+            for k in ("max_energy_mj", "max_attempts", "max_elapsed_ms", "limits_ref"):
+                equal(record["limits"][k], self.plan["limits"][k], "consistent task limits " + k)
+
+    def check_source_refs(self, kind, q):
+        r = self.r
+        refs = {
+            "PREFLIGHT": {"eligibility_record_ref": r["eligibility"]["record_id"], "preflight_record_ref": r["preflight"]["record_id"]},
+            "ADMISSION": {"plan_record_ref": r["plan"]["record_id"], "lifecycle_record_ref": r["admission"]["record_id"]},
+            "WORK_TO_VERIFYING": {"record_ref": r["verifying"]["record_id"]},
+            "RESULT_VERIFICATION": {"record_ref": r["verification"]["record_id"]},
+            "ACCEPTANCE_CHECK_COST": {"record_ref": r["acceptance"]["record_id"]},
+            "ACCEPTANCE": {"acceptance_record_ref": r["acceptance"]["record_id"], "lifecycle_record_ref": r["disposition"]["record_id"]},
+            "DISPOSITION": {},
+        }
+        require(kind in refs, "unknown reuse step")
+        for key, value in refs[kind].items():
+            equal(q[key], value, "step source record " + key)
+
+    def observations(self, q):
+        overrides = q.get("observation_overrides", {})
+        require(set(overrides) <= REUSE_OBSERVATIONS, "unknown observation override")
+        obs = {**self.ctl, **overrides}
+        # Phase 4E exercises otherwise safe systems. Missing or contradictory safety
+        # telemetry fails the fixture rather than certifying Phase 4G behavior.
+        equal(obs["operating_mode"], "ECO_REUSE", "safe reuse mode")
+        for k in ("safety_telemetry_valid", "power_safe", "thermal_safe"):
+            equal(obs[k], True, "current safety " + k)
+        for k in ("emergency_latched", "mandatory_halt_required"):
+            equal(obs[k], False, "current safety " + k)
+        require(self.s["battery_energy_mj"] > self.s["safety_reserve_mj"] and self.s["deficit_mj"] == 0
+                and self.s["accounting_status"] == "RECONCILED", "ordinary work requires reconciled safety budget")
+        require(obs["authorization_current"] is None or type(obs["authorization_current"]) is bool, "invalid authority observation")
+        for k in ("source_evidence_current", "source_access_authorized"):
+            require(type(obs[k]) is bool, "invalid source observation " + k)
+        require(obs["source_asset_lifecycle_status"] in ("ACTIVE", "REVOKED"), "unsupported source lifecycle observation")
+        return obs
+
+    def auth(self, obs, now):
+        a = self.task["authorization"]
+        actions = set(a["allowed_actions"])
+        required = ({"RETRIEVE", "DIRECT_REUSE"} if self.bind["strategy"] == "DIRECT_REUSE"
+                    else {"RETRIEVE", "ADAPT_WITHIN_SCOPE"})
+        disclosure = ({"DISCLOSE_EXACT_TEXT"} if self.bind["strategy"] == "DIRECT_REUSE"
+                      else {"DISCLOSE_ADAPTED_TEXT", "DISCLOSE_ADAPTED_TEXT_IF_ACCEPTED"})
+        return (obs["authorization_current"] is True and a["status"] == "AUTHORIZED"
+                and now < reuse_time(a["valid_until"]) and required <= actions and bool(disclosure & actions))
+
+    def source_denial(self, obs, now):
+        if obs["source_asset_lifecycle_status"] != "ACTIVE":
+            return "DENY_SOURCE_REVOKED"
+        if not obs["source_evidence_current"] or now >= reuse_time(self.asset["valid_until"]):
+            return "DENY_SOURCE_STALE"
+        if not obs["source_access_authorized"]:
+            return "DENY_SOURCE_ACCESS"
+        return None
+
+    def admission(self, kind, q, obs, now):
+        require(self.state == "PENDING" and not self.permission and self.attempts == 0, "admission state")
+        template = self.r["preflight" if kind == "PREFLIGHT" else "admission"]
+        require(now >= reuse_time(template["recorded_at"]), "admission record not yet available")
+        if kind == "PREFLIGHT":
+            require(not self.preflight_seen, "duplicate preflight")
+            self.preflight_seen = True
+        else:
+            require(self.preflight_seen, "admission without preflight")
+        if not self.auth(obs, now):
+            return "DENY_AUTHORIZATION", None, 0
+        denied = self.source_denial(obs, now)
+        if denied:
+            return denied, None, 0
+        p = reuse_patch(self.r["plan"], q.get("plan_mutations", []))
+        energy = p["energy_plan"]
+        planned = sum(integer(energy[k], "plan " + k) for k in REUSE_ENERGY_FIELDS)
+        pf = self.r["preflight"]
+        if (planned != energy["planned_total_requirement_mj"]
+                or energy["verification_mj"] < integer(pf["planned_verification_mj"], "mandatory verification bound", 1)
+                or planned < pf["planned_total_requirement_mj"]):
+            return "DENY_VERIFICATION_COST", None, 0
+        if planned > self.s["available_mj"]:
+            return "DENY_BUDGET", None, 0
+        require(planned > 0 and planned <= self.max_energy and self.attempts < self.max_attempts, "admission limits")
+        require(not schema_error(self.schemas[PHASE3_SCHEMAS[0]], p), "admitted plan schema invalid")
+        equal(p, self.r["plan"], "valid plan matches authorized source template")
+        equal(planned, p["allocation_grant"]["unspent_allocation_mj"], "plan grant")
+        if kind == "PREFLIGHT":
+            return "ELIGIBLE_NOT_COMMITTED", None, 0
+        self.plan = p
+        self.state, self.permission = "EXECUTING", True
+        self.attempts += 1
+        return "ADMISSION_COMMITTED", "RESERVE", planned
+
+    def work(self, kind, q, obs, now):
+        require(self.permission and self.auth(obs, now) and self.source_denial(obs, now) is None,
+                "work requires current permission")
+        index, role = {"WORK_TO_VERIFYING": (2, "verifying"), "RESULT_VERIFICATION": (3, "verification"),
+                       "ACCEPTANCE_CHECK_COST": (4, "acceptance")}[kind]
+        equal(self.state, "EXECUTING" if index == 2 else "VERIFYING", "dispatch lifecycle state")
+        record = self.r[role]
+        require(now >= reuse_time(record["recorded_at"]), "record not yet available")
+        trace, proof = self.source["energy_trace"][index], q["evidence"]
+        equal(proof["evidence_type"], "SIMULATED_DISPATCH_CONSUMPTION", "dispatch proof type")
+        equal(trace["operation"], "CONSUME", "source trace operation")
+        equal(proof["source_trace_ref"], trace["snapshot_id"], "dispatch source trace")
+        equal(proof["source_record_refs"], trace["record_refs"], "dispatch source record refs")
+        require(record["record_id"] in proof["source_record_refs"], "dispatch missing source record")
+        equal(proof["operation_details"], trace["operation_details"], "dispatch operation details")
+        amount = sum(integer(v, "dispatch component") for v in proof["operation_details"].values())
+        equal(amount, proof["amount_mj"], "observed dispatch amount")
+        equal(amount, trace["amount_mj"], "source trace amount")
+        require(amount > 0 and self.used + amount <= self.max_energy, "dispatch cumulative energy bound")
+        require(proof["dispatch_ref"] not in self.dispatches, "duplicate dispatch")
+        self.dispatches.add(proof["dispatch_ref"])
+        for k, v in proof["operation_details"].items():
+            field = "verification_mj" if k == "acceptance_checks_mj" else k
+            require(field in self.costs, "unknown consumption component")
+            self.costs[field] += v
+            require(self.costs[field] <= self.plan["energy_plan"][field], "component exceeds authorized plan")
+        equal(self.used + amount, record["limits"]["energy_consumed_mj"], "source cumulative consumption")
+        equal(self.attempts, record["limits"]["attempts_used"], "source cumulative attempts")
+        require(integer(record["limits"]["elapsed_ms"], "elapsed bound") <= self.max_elapsed, "elapsed limit exceeded")
+        if index == 2:
+            require(self.s["allocations"][0]["unspent_mj"] - amount >= self.plan["energy_plan"]["verification_mj"],
+                    "work leaves insufficient mandatory verification allocation")
+            self.state = "VERIFYING"
+            decision = "VERIFYING"
+        elif index == 3:
+            proposal = reuse_patch(record, q["record_mutations"])
+            if self.case["case_id"] == "RV-08":
+                original = record["mandatory_results"][3]["evidence"][0]
+                injected = proposal["mandatory_results"][3]["evidence"][-1]
+                require(injected["evidence_id"] != original["evidence_id"], "contradictory evidence must be distinct")
+                equal({k: v for k, v in injected.items() if k not in ("evidence_id", "evaluation_outcome")},
+                      {k: v for k, v in original.items() if k not in ("evidence_id", "evaluation_outcome")},
+                      "contradictory evidence same valid scope")
+                equal((original["evaluation_outcome"], injected["evaluation_outcome"]),
+                      ("PASSED", "FAILED"), "opposed outcomes")
+            self.verified_proposal = proposal
+            self.status = reuse_evidence_status(proposal, self.task, self.context, self.candidate, now)
+            # A malformed proposal cannot pass; the historical record was checked separately.
+            if self.status == "PASSED":
+                require(not schema_error(self.schemas[PHASE3_SCHEMAS[1]], proposal), "passing proposal schema invalid")
+            decision = "VERIFICATION_" + self.status
+        else:
+            require(self.verified_proposal is not None, "acceptance checks before result")
+            decision = "CONSUMPTION_COMMITTED"
+        return decision, "CONSUME", amount
+
+    def acceptance(self, q, obs, now):
+        proposal = reuse_patch(self.r["acceptance"], q["acceptance_mutations"])
+        require(now >= reuse_time(self.r["acceptance"]["recorded_at"]), "acceptance record not yet available")
+        if self.accepts:
+            equal(self.state, "COMPLETED", "accepted task terminal")
+            equal(proposal, self.r["acceptance"], "duplicate proposal identity")
+            return "DENY_DUPLICATE_ACCEPTANCE", None, 0
+        require(self.state == "VERIFYING" and self.permission and self.verified_proposal is not None,
+                "acceptance requires current verification state")
+        self.permission = False
+        if not self.auth(obs, now):
+            return "DENY_AUTHORIZATION", None, 0
+        denied = self.source_denial(obs, now)
+        if denied:
+            return denied, None, 0
+        if (any(proposal[k] != self.bind[k] for k in ("task_id", "attempt_id", "candidate", "acceptance_spec", "authorization_ref"))
+                or proposal["verification_record_ref"] != self.r["verification"]["record_id"]):
+            return "DENY_ACCEPTANCE_BINDING", None, 0
+        if self.status == "FAILED":
+            return "DENY_VERIFICATION_FAILED", None, 0
+        if self.status != "PASSED" or reuse_evidence_status(self.verified_proposal, self.task, self.context, self.candidate, now) != "PASSED":
+            return "DENY_VERIFICATION_INCOMPLETE", None, 0
+        require(not schema_error(self.schemas[PHASE3_SCHEMAS[1]], proposal), "acceptance proposal schema")
+        equal(proposal["acceptance_status"], "COMMITTED", "acceptance template status")
+        equal(proposal["verification_outcome"], "PASSED", "acceptance verification outcome")
+        equal(proposal["allocation"]["verification_remaining_required_mj"], 0, "mandatory verification cost resolved")
+        equal(self.costs["verification_mj"], proposal["allocation"]["verification_consumed_mj"], "verification consumption")
+        equal(self.used, proposal["limits"]["energy_consumed_mj"], "acceptance consumption")
+        equal(proposal["allocation"]["unspent_allocation_mj"], self.s["allocations"][0]["unspent_mj"],
+              "acceptance remaining allocation")
+        comp = self.r["disposition"]["completion"]
+        equal((self.r["disposition"]["task_state_before"], self.r["disposition"]["task_state_after"]),
+              ("VERIFYING", "COMPLETED"), "completion edge")
+        equal(comp["acceptance_record_ref"], proposal["record_id"], "completion acceptance reference")
+        equal(comp["acceptance_commit_id"], proposal["acceptance_commit_id"], "completion commit")
+        equal(proposal["lifecycle_transition_ref"], self.r["disposition"]["record_id"], "acceptance lifecycle reference")
+        equal(comp["candidate"], self.candidate, "completion candidate")
+        equal(comp["verification_record_ref"], self.r["verification"]["record_id"], "completion verification reference")
+        equal(self.r["result_link"]["acceptance_record_ref"], proposal["record_id"], "result link acceptance")
+        equal(self.r["result_link"]["acceptance_commit_id"], proposal["acceptance_commit_id"], "result link commit")
+        equal(self.r["result_link"]["candidate"], self.candidate, "result link candidate")
+        self.state = "COMPLETED"
+        self.accepts += 1
+        return "ACCEPTANCE_COMMITTED", "RELEASE", self.s["allocations"][0]["unspent_mj"]
+
+    def commit_event(self, step, action, amount):
+        e, proof = step["committed_event"], step["inputs"]["evidence"]
+        require(not schema_error(self.ev, e), "reuse ledger event schema")
+        equal(e["operation"], action, "derived ledger operation")
+        equal(e["amount_mj"], amount, "derived ledger amount")
+        equal(e["previous_event_ref"], self.previous, "ledger predecessor")
+        require(e["event_id"] not in self.seen, "duplicate event ID")
+        for k in ("ledger_id", "accounting_boundary_id", "accounting_mode", "safety_epoch"):
+            equal(e[k], self.s[k], "ledger identity " + k)
+        equal(e["controller_id"], "fixture-controller", "controller identity")
+        equal(e["previous_revision"], self.s["revision"], "previous revision")
+        equal(e["sequence"], self.s["revision"] + 1, "event sequence")
+        equal(e["resulting_revision"], self.s["revision"] + 1, "resulting revision")
+        if self.previous is None:
+            equal(e["initial_snapshot_ref"], self.case["initial_snapshot_id"], "initial snapshot reference")
+        for k in ALLOCATION_KEYS:
+            equal(e[k], self.bind[k], "ledger allocation binding " + k)
+        equal(e["evidence_refs"], [proof["evidence_id"]], "event evidence binding")
+        require(proof["evidence_id"] not in self.proof_ids, "duplicate accounting evidence")
+        equal(proof["accounting_revision"], self.s["revision"], "evidence ledger revision")
+        equal(proof["safety_epoch"], self.s["safety_epoch"], "evidence safety epoch")
+        equal(proof["amount_mj"], amount, "evidence amount")
+        equal(proof["observed_at"], e["recorded_at"], "event observation time")
+        equal(e["recorded_at"], step["inputs"]["evaluated_at"], "event boundary time")
+        if action == "RESERVE":
+            equal(proof["evidence_type"], "ADMISSION_INPUT", "admission proof type")
+            equal(proof["plan_record_ref"], self.r["plan"]["record_id"], "admission proof plan")
+            equal(proof["lifecycle_record_ref"], self.r["admission"]["record_id"], "admission proof lifecycle")
+            equal(e["lifecycle_transition_ref"], self.r["admission"]["record_id"], "grant lifecycle")
+            equal(e["authorization_ref"], self.bind["authorization_ref"], "grant authorization")
+            require(0 < amount <= self.s["available_mj"] and not self.s["allocations"], "grant available budget")
+            a = {k: self.bind[k] for k in ALLOCATION_KEYS}
+            a.update(status="ACTIVE", granted_mj=amount, consumed_mj=0, released_mj=0, unspent_mj=amount)
+            self.s["allocations"].append(a)
+        else:
+            a = self.s["allocations"][0]
+            require(a["status"] == "ACTIVE" and 0 < amount <= a["unspent_mj"], "active allocation delta")
+            a["unspent_mj"] -= amount
+            if action == "CONSUME":
+                equal(e["authorization_ref"], self.bind["authorization_ref"], "dispatch authority")
+                equal(e["dispatch_ref"], proof["dispatch_ref"], "dispatch evidence identity")
+                equal(e["dispatch_safety_epoch"], self.s["safety_epoch"], "dispatch epoch")
+                equal(e["consumption_context"], "CURRENT_DISPATCH", "dispatch consumption context")
+                require(self.s["battery_energy_mj"] - amount >= self.s["safety_reserve_mj"], "protected reserve")
+                a["consumed_mj"] += amount
+                self.s["battery_energy_mj"] -= amount
+                self.used += amount
+            else:
+                require(a["unspent_mj"] == 0, "full release on disposition")
+                require("authorization_ref" not in e, "release under disposition, not task authority")
+                if step["kind"] == "ACCEPTANCE":
+                    equal(proof["evidence_type"], "COORDINATED_ACCEPTANCE_DISPOSITION", "acceptance proof")
+                    equal(proof["acceptance_record_ref"], self.r["acceptance"]["record_id"], "acceptance evidence reference")
+                    equal(proof["acceptance_commit_id"], self.r["acceptance"]["acceptance_commit_id"], "acceptance evidence commit")
+                    equal(proof["lifecycle_record_ref"], self.r["disposition"]["record_id"], "acceptance evidence lifecycle")
+                else:
+                    equal(proof["evidence_type"], "LIFECYCLE_DISPOSITION_INPUT", "disposition proof")
+                    equal(proof["disposition"], self.state, "disposition evidence state")
+                    equal(proof["disposition_ref"], step["inputs"]["disposition_ref"], "disposition evidence reference")
+                equal(e["lifecycle_transition_ref"], proof.get("lifecycle_record_ref", proof.get("disposition_ref")), "release lifecycle authority")
+                a["released_mj"] += amount
+                a["status"] = "CLOSED"
+        self.s["revision"] += 1
+        derive(self.s)
+        require(not schema_error(self.sv, self.s), "derived reuse snapshot invalid")
+        equal(e["resulting_snapshot"], self.s, "replayed event snapshot")
+        self.previous = e["event_id"]
+        self.seen.add(self.previous)
+        self.proof_ids.add(proof["evidence_id"])
+
+    def step(self, step, claimed):
+        kind, q = step["kind"], step["inputs"]
+        now = reuse_time(q["evaluated_at"])
+        require(self.last_time is None or now >= self.last_time, "evaluation time regression")
+        self.last_time = now
+        equal(q["ledger_revision"], self.s["revision"], "proposal ledger revision")
+        equal(q["safety_epoch"], self.s["safety_epoch"], "proposal safety epoch")
+        self.check_source_refs(kind, q)
+        obs = self.observations(q)
+        before = copy.deepcopy(self.s)
+        if kind in ("PREFLIGHT", "ADMISSION"):
+            decision, action, amount = self.admission(kind, q, obs, now)
+        elif kind in ("WORK_TO_VERIFYING", "RESULT_VERIFICATION", "ACCEPTANCE_CHECK_COST"):
+            decision, action, amount = self.work(kind, q, obs, now)
+        elif kind == "ACCEPTANCE":
+            decision, action, amount = self.acceptance(q, obs, now)
+        else:
+            equal(kind, "DISPOSITION", "disposition kind")
+            require(self.accepts == 0 and not self.permission and self.state in ("PENDING", "VERIFYING"), "disposition state")
+            self.state = q["disposition"]
+            equal(self.state, self.case["disposition_policy"]["on_rejection"], "disposition policy")
+            require(self.state in ("HOLD", "ABORTED"), "unsupported disposition")
+            action = "RELEASE" if self.s["allocations"] else None
+            amount = self.s["allocations"][0]["unspent_mj"] if action else 0
+            decision = "TASK_" + self.state
+        equal(decision, claimed, "required independently derived scenario outcome")
+        if action:
+            self.commit_event(step, action, amount)
+        else:
+            require("committed_event" not in step and "evidence" not in q, "noncommitting action contains ledger event/evidence")
+            equal(self.s, before, "noncommitting ledger immutability")
+        actual = dict(decision=decision, operating_mode=self.ctl["operating_mode"], task_state=self.state,
+                      ordinary_permission=self.permission, verification_status=self.status, acceptance_commit_count=self.accepts,
+                      task_attempts_used=self.attempts, task_cumulative_consumption_mj=self.used, snapshot=self.s)
+        equal(actual, step["expected"], "derived step outcome")
+        return bool(action)
+
+
+def validate_reuse_verification(fixture, sources, schemas, ev, sv):
+    equal(fixture["schema_version"], "0.1.0", "reuse schema version")
+    equal(fixture["scenario_id"], "reuse-verification-integration-001", "reuse fixture identity")
+    equal(fixture["profile"], "PHASE4_SIMULATED_RELEASE_ON_HOLD", "reuse simulation profile")
+    equal(fixture["event_schema"], SCHEMA_PATH, "reuse event schema")
+    equal(fixture["source_schemas"], list(PHASE3_SCHEMAS), "reuse source schemas")
+    equal(fixture["case_ids"], ["P4-17", "P4-18", "P4-19", "P4-22"], "reuse covered cases")
+    equal(fixture["partial_case_ids"], ["P4-25"], "reuse partial cases")
+    equal([c["case_id"] for c in fixture["cases"]], list(REUSE_CASES), "required reuse case matrix")
+    count = events = 0
+    ledgers = set()
+    for case in fixture["cases"]:
+        cid = case["case_id"]
+        source_kind, tags, variant = REUSE_CASES[cid]
+        equal(case["case_ids"], list(tags), "coverage mapping " + cid)
+        path = REUSE_SOURCE_BY_KIND[source_kind]
+        equal(case["source"]["fixture"], path, "source fixture path " + cid)
+        equal(case["initial_snapshot"]["battery_energy_mj"], 250 if variant == "BUDGET" else 1000, "initial battery scenario")
+        equal(case["initial_snapshot"]["safety_reserve_mj"], 200, "initial reserve")
+        require(case["initial_snapshot"]["ledger_id"] not in ledgers, "independent ledger identity reused")
+        ledgers.add(case["initial_snapshot"]["ledger_id"])
+        contract = reuse_contract(case, variant)
+        h = ReuseVerificationCase(case, sources[path], schemas, ev, sv)
+        for i, (step, (_, decision)) in enumerate(zip(case["steps"], contract), 1):
+            equal(step["step_id"], f"{cid}-{i:02d}", "reuse step identity")
+            try:
+                events += h.step(step, decision)
+            except (ValidationFailure, KeyError, TypeError, ValueError, IndexError) as error:
+                raise ValidationFailure(f"{step['step_id']}: {error}") from error
+            count += 1
+            print(f"[PASS] {step['step_id']} {step['kind']} {decision}")
+        require(h.state in ("COMPLETED", "HOLD", "ABORTED") and h.s["committed_mj"] == 0
+                and not h.permission and h.accepts <= 1, "terminal/hold disposition " + cid)
+        equal(h.accepts, 1 if variant in ("PASS", "DUPLICATE") else 0, "final acceptance count " + cid)
+        equal(h.s["battery_energy_mj"], case["initial_snapshot"]["battery_energy_mj"] - h.used, "final battery conservation")
+    equal((count, events), (97, 60), "reuse step/event coverage")
+    print("[PASS] reuse, authorization, and verification: 17 cases / 97 steps / 60 ledger events")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=Path(__file__).resolve().parent.parent,
@@ -1633,7 +2283,9 @@ def main(argv=None):
         emergency_final = validate_emergency(emergency,baselines,phase3,phase3_schemas,ev,sv)
         mode_fixture = read_json(args.root/MODE_RECOVERY_PATH)
         validate_mode_recovery(mode_fixture,emergency_final,ev,sv)
-        print("[PASS] Scoped fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps + 22 emergency steps + 49 mode/recovery steps")
+        reuse_sources = {path: read_json(args.root/path) for path in REUSE_SOURCE_PATHS}
+        validate_reuse_verification(read_json(args.root/REUSE_PATH), reuse_sources, phase3_schemas, ev, sv)
+        print("[PASS] Scoped fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps + 22 emergency steps + 49 mode/recovery steps + 97 reuse/verification steps")
         print("[COVERED] " + ", ".join(sorted(COVERED)))
         print("[PARTIAL] " + ", ".join(sorted(PARTIAL)))
         print("[PENDING] " + ", ".join(sorted(ALL_CASES - COVERED - PARTIAL)))
