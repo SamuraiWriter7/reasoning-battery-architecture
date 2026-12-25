@@ -5,8 +5,10 @@
 > Design intelligence for sustainability, not maximum output.
 
 - Target release: v0.1.0
-- Status: Draft specification / Phase 1
-- Scope: Logical architecture and reference simulation
+- Status: Specification scope frozen after Phase 4E; release preparation
+- Scope: Public reference specification and bounded logical simulation
+- Design: SHIDENKAI ALPHA
+- Validation: Phase 2, Phase 3 and scoped Phase 4A–4E CI passed; 18 of 25 integrated scenario contracts covered in simulation
 
 ## 1. Overview
 
@@ -77,13 +79,13 @@ All active modes permit immediate safety-critical halt. Direct degradation may s
 | PENDING | Awaiting admission and resource allocation. |
 | EXECUTING | Performing an authorized and budgeted task. |
 | VERIFYING | Checking the result against applicable acceptance requirements and remaining budget. |
-| COMPLETED | Acceptance requirements satisfied. |
+| COMPLETED | Current verification and coordinated acceptance commit succeeded; terminal. |
 | HOLD | Execution or verification suspended; resumption requires revalidation. |
-| ABORTED | Task terminated without a valid accepted result. |
+| ABORTED | Task terminated without a valid accepted result; terminal. |
 
 A task that exceeds its available budget may be held without shutting down the entire system. A denied or unauthorized request must not be executed.
 
-A halted system must not have actively executing or verifying tasks. Interrupted tasks must become HOLD or ABORTED as appropriate; incomplete results must not be marked COMPLETED.
+A halted system must not permit ordinary execution or verification. Interrupted nonterminal tasks must be reconciled to HOLD or ABORTED as appropriate. Effective permissions are revoked before checkpointing or accounting reconciliation; an EXECUTING or VERIFYING record may temporarily remain visible while disposition is pending. System recovery does not automatically resume a task. Incomplete or unaccepted results must not be marked COMPLETED.
 
 ## 5. Mode Transition Policy
 
@@ -95,7 +97,7 @@ The following thresholds are **illustrative simulation defaults**, expressed as 
 | NORMAL to ECO_REUSE | SOC < 40% | Degrade immediately when required by resource constraints. |
 | ECO_REUSE to NORMAL | SOC >= 48% | Stable conditions, sufficient budget and elapsed upward dwell time. |
 | NORMAL to HIGH_POWER | SOC >= 85% | Stable conditions, sufficient budget, power availability and elapsed upward dwell time. |
-| Any active mode to SLEEP_HALT | SOC <= 10% or halt_required | Immediate safety priority; no dwell-time restriction. |
+| Any active mode, BOOT_CHECK or RECOVERY_CHECK to SLEEP_HALT | SOC <= 10% or halt_required | Immediate safety priority; no dwell-time restriction. |
 | SLEEP_HALT to RECOVERY_CHECK | SOC >= 15% | Safe, stable conditions and authorization to recover; emergency latch cleared through an authorized procedure. |
 | RECOVERY_CHECK to ECO_REUSE | Recovery checks passed | Validate current energy, safety, permissions and saved task state. |
 | RECOVERY_CHECK to SLEEP_HALT | Recovery checks failed | No inference permitted. |
@@ -108,7 +110,7 @@ The detailed transition rules, exact boundary semantics, priority rules and dwel
 
 ## 6. Energy Budget
 
-All energy quantities in an accounting operation must use the same explicit unit (for example, joules). SOC is a percentage, not an energy unit.
+All energy quantities in an accounting operation must use the same explicit unit. The Phase 4 reference profile uses nonnegative integer millijoules (mJ) and SIMULATED accounting; SOC is a percentage, not an energy unit.
 
 ```math
 E_{budget} = \max(0, E_{battery} - E_{reserve})
@@ -119,16 +121,20 @@ E_{available} = \max(0, E_{budget} - E_{committed})
 ```
 
 ```math
-E_{req} \le E_{available}
+E_{req} \le E_{available}\quad\text{(new or additional allocation)}
+```
+
+```math
+E_{deficit} = \max(0, E_{committed} - E_{budget})
 ```
 
 - **E_battery:** conservatively estimated usable remaining energy at the accounting boundary.
 - **E_reserve:** protected remaining safety energy, excluded once from reasoning allocation.
-- **E_committed:** outstanding unspent reasoning allocations for other tasks.
+- **E_committed:** all outstanding unspent ordinary allocations at the accounting boundary.
 - **E_available:** unallocated reasoning energy.
 - **E_req:** conservative energy estimate for a proposed task or additional allocation, including retrieval, adaptation, generation and verification as applicable.
 
-An allocation must not be counted twice. The controller must reconcile commitments with actual consumption and monitor remaining resources during execution. Power and thermal requirements must also be satisfied independently of total energy availability.
+An allocation must not be counted twice. RESERVE and RELEASE change commitments, not battery energy; CONSUME decreases battery energy and the exact allocation once. Known consumption is reconciled and unused ordinary allocation released on HOLD, COMPLETED or ABORTED under the Phase 4 reference profile. A positive deficit or UNCERTAIN accounting blocks ordinary admission, dispatch, verification, acceptance and upward escalation until applicable guards are restored. Existing valid allocations may still be consumed when unallocated energy is zero if deficit is zero and all safety and task guards pass. The controller must reconcile commitments with actual consumption and monitor remaining resources during execution. Power and thermal requirements must also be satisfied independently of total energy availability.
 
 If the budget is insufficient, the controller must consider safe reuse, bounded degradation, HOLD or ABORTED. When continuation would threaten safety, it must halt immediately. A checkpoint may be attempted using permitted energy only when doing so does not delay emergency cutoff.
 
@@ -140,11 +146,11 @@ Reuse is permitted only when the asset is authorized, applicable to the task, cu
 
 Retrieval, applicability checks, adaptation and final verification all consume resources. Reuse is preferred only when it meets the required quality and safety conditions within the available budget.
 
-RBA must not label an unverified or invalidated asset as verified.
+RBA must not label an unverified or invalidated asset as verified. Direct and adapted reuse require full verification of the current task-specific candidate, including current evidence and authority. A verified source does not automatically authorize an adapted result, execution, or disclosure. See [RAS reuse policy](specs/ras-reuse-policy.md) and [verification gate](specs/verification-gate.md).
 
 ## 8. Safety Invariants
 
-The following requirements apply across all modes.
+The following eight architectural invariants apply across all modes and are preserved in [Integrated Invariants](specs/invariants.md). The integrated specification defines 22 additional cross-subsystem invariants (30 total) and 25 Phase 4 scenario contracts. Definition of an invariant does not imply complete verification of it.
 
 | ID | Invariant |
 | --- | --- |
@@ -175,75 +181,130 @@ EXECUTE, HOLD, ABORT and HALT are controller decisions in this example, not addi
 
 ## 10. Repository Structure
 
-Planned v0.1.0 structure (files will be introduced incrementally):
+The following are the principal specification, fixture and validation files (selected paths, not an exhaustive tree).
 
 ```text
 reasoning-battery-architecture/
 ├── README.md
 ├── LICENSE
-├── CHANGELOG.md
 ├── specs/
 │   ├── rba-v0.1.md
 │   ├── energy-budget-model.md
 │   ├── mode-transition-protocol.md
+│   ├── safe-halt-protocol.md
+│   ├── recovery-protocol.md
 │   ├── task-lifecycle-protocol.md
 │   ├── ras-reuse-policy.md
 │   ├── verification-gate.md
-│   ├── safe-halt-protocol.md
-│   ├── recovery-protocol.md
 │   ├── energy-accounting.md
 │   └── invariants.md
 ├── schemas/
-│   ├── battery-state.schema.json
-│   ├── reasoning-budget.schema.json
-│   ├── mode-transition.schema.json
-│   ├── task-state.schema.json
-│   └── energy-event.schema.json
+│   ├── ras-reuse-record.schema.json
+│   ├── verification-record.schema.json
+│   ├── task-lifecycle-record.schema.json
+│   └── energy-ledger-event.schema.json
 ├── examples/
-│   ├── normal-inference.json
-│   ├── eco-reuse.json
-│   ├── hysteresis-transition.json
-│   ├── insufficient-energy.json
-│   ├── emergency-halt.json
-│   ├── safe-recovery.json
-│   └── invalid-transition.json
+│   ├── ras-direct-reuse.json
+│   ├── ras-adapted-reuse.json
+│   ├── ras-reuse-rejected.json
+│   ├── insufficient-energy-hold.json
+│   ├── verification-failed.json
+│   ├── emergency-interruption.json
+│   ├── shared-energy-budget.json
+│   ├── invalid-energy-ledger.json
+│   ├── energy-ledger-reconciliation.json
+│   ├── emergency-safety-epoch.json
+│   ├── mode-recovery-integration.json
+│   └── reuse-verification-integration.json
 ├── scripts/
-│   ├── controller.py
 │   ├── validate.py
-│   └── simulate.py
+│   ├── validate_phase3.py
+│   └── validate_phase4.py
 ├── tests/
-│   ├── test_budget.py
-│   ├── test_transition.py
-│   ├── test_hysteresis.py
-│   ├── test_reuse.py
-│   ├── test_halt.py
-│   ├── test_recovery.py
-│   └── test_invariants.py
-└── .github/
-    └── workflows/
-        └── validate.yml
+└── .github/workflows/validate.yml
 ```
 
-## 11. Development Roadmap
+## 11. Validation Status and Specification Freeze
 
-| Phase | Scope | Completion target |
+### 11.1 Verified release baseline
+
+The specification scope is frozen at Phase 4E. The release target is v0.1.0, a public reference specification with scoped logical validation, not an assertion of full conformance.
+
+The [GitHub Actions baseline](https://github.com/SamuraiWriter7/reasoning-battery-architecture/actions/runs/51826526604) for commit [84625842fd44](https://github.com/SamuraiWriter7/reasoning-battery-architecture/commit/84625842fd447841952ca861e865e9fffad209ef) passed the Phase 2, Phase 3 and Phase 4A–4E jobs (2026-12-26 JST). The optional complete-conformance gate was skipped in that run.
+
+| Phase | Scope | Status |
 | --- | --- | --- |
-| 1 | Battery state, energy budget, basic mode transitions | Schema validation, budget tests, transition tests, CI. |
-| 2 | Hysteresis, dwell time, safe halt and recovery | Boundary tests, emergency priority and recovery checks. |
-| 3 | RAS reuse, task lifecycle and verification | Task admission, state consistency and reuse-policy tests. |
-| 4 | Energy accounting and integration | Reservation consistency, invariant checks and integrated scenarios. |
-| 5 | v0.1.0 publication | Passed validation, limitations, changelog and release notes. |
+| 1 | Battery state, energy model and basic modes | Specification and baseline checks |
+| 2 | Hysteresis, dwell time, safe halt and recovery | CI passed |
+| 3 | RAS reuse, task lifecycle and verification | CI passed |
+| 4A | Shared energy accounting and invalid ledger events | Scoped CI passed |
+| 4B | Ledger reconciliation and deficits | Scoped CI passed |
+| 4C | Emergency cutoff, safety epoch and delayed accounting | Scoped CI passed |
+| 4D | Mode transitions, latch persistence and bounded recovery | Scoped CI passed |
+| 4E | RAS reuse, authorization and verification | Scoped CI passed |
+| 4F / 4G | Remaining lifecycle and integrated scenario contracts | Deferred; not release requirements for v0.1.0 |
 
-CI must validate the files required by the current phase only. Future-phase files must not be treated as missing dependencies before their introduction. Negative examples must be rejected for the intended reason.
+The Phase 4 validator exercises 214 fixture items in its scoped run. This is a mixed count of replay steps and independent negative ledger cases, not 214 distinct invariants or 214 separate unit tests.
 
-Once the reference implementation and test files have been introduced, the planned local validation commands are:
+| Fixture scope | Items |
+| --- | ---: |
+| Shared ledger | 10 steps |
+| Invalid ledger | 18 independent cases |
+| Reconciliation | 18 steps |
+| Emergency cutoff | 22 steps |
+| Mode and recovery | 49 steps |
+| Reuse and verification | 97 steps |
+| Total | 214 |
+
+Phase 4D includes 13 cases; Phase 4E includes 17 cases and 60 committed ledger events. These counts describe the reference simulation, not empirical energy measurements.
+
+### 11.2 Integrated scenario coverage
+
+| Coverage classification | Count | Scenario IDs |
+| --- | ---: | --- |
+| Covered in the scoped simulation | 18 | P4-01, P4-02, P4-03, P4-04, P4-06, P4-07, P4-08, P4-09, P4-10, P4-11, P4-12, P4-13, P4-14, P4-17, P4-18, P4-19, P4-22, P4-23 |
+| Partially covered | 5 | P4-05, P4-15, P4-21, P4-24, P4-25 |
+| Pending | 2 | P4-16, P4-20 |
+| Total | 25 | See [Integrated Invariants](specs/invariants.md). |
+
+Deferred scenario requirements remain normative. They are not marked waived or verified:
+
+| Scenario | Deferred coverage |
+| --- | --- |
+| P4-05 | Complete cross-state commitment-deficit recovery and fresh permission |
+| P4-15 | HOLD-to-readmission with cumulative resource, time and retry limits preserved |
+| P4-16 | Dispatch prohibition and affected task disposition when a downgraded mode or allocation is incompatible |
+| P4-20 | Terminal-task resume or mode-change requests must not reopen tasks or grant resources |
+| P4-21 | Complete cross-state accounting uncertainty, reconciliation, verification and acceptance guards |
+| P4-24 | Complete lifecycle-to-accounting reconciliation and residual allocation release cases |
+| P4-25 | Remaining safety-telemetry and contradictory-state fail-closed cases |
+
+### 11.3 Local validation
+
+Run from the repository root in Python 3.12, matching the current CI configuration:
 
 ```bash
+python -m pip install "jsonschema==4.26.0"
+python -m pip check
 python scripts/validate.py
 python -m unittest discover -s tests -v
+python scripts/validate_phase3.py
+python scripts/validate_phase4.py
 ```
 
-These commands are not claimed to work at the README-only stage.
+The scoped Phase 4 run reports COVERED, PARTIAL and PENDING scenarios separately. A scoped PASS is not proof of full Phase 4 conformance.
+
+```bash
+python scripts/validate_phase4.py --require-complete
+```
+
+The strict command is expected to return a nonzero exit status at the frozen baseline because seven scenarios are incomplete. The same gate is available through the manual workflow input `require_complete_phase4`. Do not disable or weaken the strict gate to obtain a green result.
+
+### 11.4 Maintenance boundary
+
+The v0.1.0 release scope stops at Phase 4E. Further feature development, model integration, physical power measurement and production deployment are explicitly outside this release. Planned Phase 4F/4G work is deferred, not silently removed from the specification.
+
+Reopening development requires a concrete reason, such as a material safety defect, specification contradiction, reproducible failing test, or a validated integration requirement. A new feature idea alone does not require immediate expansion. Maintenance fixes must preserve the normative safety requirements and accurately report their validation scope.
 
 ## 12. Related Research
 
@@ -262,7 +323,7 @@ These relationships are conceptual integration targets, not implemented dependen
 
 RBA v0.1.0 targets a logical specification and reference simulation, not a production battery management system, a physical safety controller or a demonstrated energy-saving AI product.
 
-Hardware-specific thresholds, telemetry accuracy, estimation error, actual energy savings, concurrency behavior and physical halt latency require subsequent implementation and empirical validation. Simulation and CI results alone cannot establish physical safety or real-world energy efficiency.
+Hardware-specific thresholds, telemetry accuracy, estimation error, actual energy savings, concurrent transaction atomicity, live RAS evidence and physical halt latency require subsequent implementation and empirical validation. Simulation and CI results alone cannot establish physical safety or real-world energy efficiency. The reference validator is not a production enforcement engine or a safety certification. The 18/25 covered scenario count is scoped coverage, not a safety probability or claim that all 30 invariants have been verified.
 
 ## 14. Design Philosophy
 
@@ -282,6 +343,8 @@ RBA（推論電池アーキテクチャ）は、有限のエネルギー環境�
 
 **知能の最大化ではなく、知能の持続可能性を設計する。**
 
+v0.1.0はPhase 4Eで仕様範囲を凍結する。基本8＋統合22の不変条件を維持し、25の統合検証シナリオのうち18件が論理シミュレーションで検証済み、5件が部分検証、2件が未検証である。完全適合、実機安全性、実際の省電力効果は保証しない。Phase 4F・4G、実機実装および本番導入は後続研究とし、今回のリリース条件には含めない。
+
 ## 15. License
 
-MIT License is proposed for the initial release, subject to confirmation and publication of the LICENSE file.
+Licensed under the [MIT License](LICENSE). Copyright (c) 2026 SHIDENKAI ALPHA.
