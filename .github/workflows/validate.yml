@@ -202,11 +202,19 @@ jobs:
           required_files=(
             "specs/energy-accounting.md"
             "specs/invariants.md"
+            "specs/mode-transition-protocol.md"
+            "specs/safe-halt-protocol.md"
+            "specs/recovery-protocol.md"
             "schemas/energy-ledger-event.schema.json"
+            "schemas/ras-reuse-record.schema.json"
+            "schemas/verification-record.schema.json"
+            "schemas/task-lifecycle-record.schema.json"
             "examples/shared-energy-budget.json"
             "examples/invalid-energy-ledger.json"
             "examples/energy-ledger-reconciliation.json"
             "examples/emergency-safety-epoch.json"
+            "examples/emergency-interruption.json"
+            "examples/mode-recovery-integration.json"
             "scripts/validate_phase4.py"
           )
 
@@ -223,10 +231,14 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/validate_phase4.py
 
-      - name: Run Phase 4 scoped accounting validation
+      - name: Run Phase 4A-4D scoped validation
         run: |
           set -euo pipefail
-          python scripts/validate_phase4.py
+          log="$RUNNER_TEMP/rba-phase4-validation.log"
+          python -u scripts/validate_phase4.py | tee "$log"
+
+          # Reject a successful run of an older validator that skips Phase 4D.
+          grep -Fx "[PASS] mode transition, latch persistence, and bounded recovery: 13 cases / 49 steps" "$log" >/dev/null
 
       - name: Require complete Phase 4 conformance (manual opt-in)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.require_complete_phase4 == true }}
@@ -237,7 +249,21 @@ jobs:
       - name: Report Phase 4 validation scope
         run: |
           set -euo pipefail
-          echo "[PASS] RBA Phase 4 scoped accounting validation completed."
-          echo "See validator output for implemented, partial, and pending cases."
+          log="$RUNNER_TEMP/rba-phase4-validation.log"
+          echo "[PASS] RBA Phase 4A-4D scoped validation completed."
+          echo "[PASS] Phase 4D: 13 cases / 49 mode and recovery steps."
           echo "A scoped PASS is not proof of complete Phase 4 conformance."
-          echo "Scope: simulated energy accounting, not real hardware or production safety."
+          echo "Scope: simulated energy accounting and logical control, not real hardware or production safety."
+
+          # Use the actual validator output rather than hard-coded coverage.
+          {
+            echo "## RBA Phase 4A-4D validation"
+            echo
+            echo '```text'
+            grep -E '^\[(COVERED|PARTIAL|PENDING|COVERAGE|RESULT)\]' "$log"
+            echo '```'
+            echo
+            echo "Scope: simulated energy accounting and logical control only."
+            echo "A scoped PASS is not proof of complete Phase 4 conformance."
+          } >> "$GITHUB_STEP_SUMMARY"
+
