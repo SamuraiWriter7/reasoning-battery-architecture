@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RBA v0.1.0 Phase 4: shared-ledger reference validation.
+"""RBA v0.1.0 Phase 4: shared-ledger and control-state reference validation.
 
 Run from the repository: python scripts/validate_phase4.py
 This is a scoped accounting validator, not proof of full Phase 4 conformance.
@@ -27,12 +27,14 @@ SHARED_PATH = "examples/shared-energy-budget.json"
 INVALID_PATH = "examples/invalid-energy-ledger.json"
 RECONCILIATION_PATH = "examples/energy-ledger-reconciliation.json"
 EMERGENCY_PATH = "examples/emergency-safety-epoch.json"
+MODE_RECOVERY_PATH = "examples/mode-recovery-integration.json"
 PHASE3_EMERGENCY_PATH = "examples/emergency-interruption.json"
 PHASE3_SCHEMAS = ("schemas/ras-reuse-record.schema.json", "schemas/verification-record.schema.json", "schemas/task-lifecycle-record.schema.json")
 REQUIRED = (
     "specs/energy-accounting.md", "specs/invariants.md",
     SCHEMA_PATH, SHARED_PATH, INVALID_PATH, RECONCILIATION_PATH,
-    EMERGENCY_PATH, PHASE3_EMERGENCY_PATH, *PHASE3_SCHEMAS,
+    EMERGENCY_PATH, MODE_RECOVERY_PATH, PHASE3_EMERGENCY_PATH, *PHASE3_SCHEMAS,
+    "specs/mode-transition-protocol.md", "specs/safe-halt-protocol.md", "specs/recovery-protocol.md",
 )
 ACTIVE_MODES = {"HIGH_POWER", "NORMAL", "ECO_REUSE"}
 ALLOCATION_KEYS = (
@@ -41,7 +43,7 @@ ALLOCATION_KEYS = (
 )
 # These identify the scenarios exercised by this validator, not merely IDs
 # appearing in the fixture. P4-05 and P4-24 still need cross-state tests.
-COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09", "P4-10", "P4-11", "P4-23"}
+COVERED = {"P4-01", "P4-02", "P4-03", "P4-04", "P4-06", "P4-07", "P4-08", "P4-09", "P4-10", "P4-11", "P4-12", "P4-13", "P4-14", "P4-23"}
 # P4-21 remains partial until verification/acceptance denial is exercised.
 PARTIAL = {"P4-05", "P4-15", "P4-21", "P4-24"}
 ALL_CASES = {f"P4-{n:02d}" for n in range(1, 26)}
@@ -1193,6 +1195,7 @@ def validate_emergency(fixture,baselines,phase3,phase3_schemas,ev,sv):
         "ES-09":[("PRE_CUTOFF_DISPATCH",None),("SAFETY_CUTOFF",None),("COMMITTED_EVENT","MARK_UNCERTAIN"),("REJECTED_PROPOSAL","RECONCILIATION_REQUIRED")],
     }
     count=0
+    emergency_final = None
     for case in cases:
         cid=case["case_id"];h=CutoffCase(case["baseline"],baselines,phase3,phase3_schemas,ev,sv)
         n=int(cid[-2:])
@@ -1242,10 +1245,358 @@ def validate_emergency(fixture,baselines,phase3,phase3_schemas,ev,sv):
                 not h.control["admission_gate_open"] and not any(h.control["ordinary_permission"].values()),cid+" halted final permissions")
         if cid=="ES-08":
             equal((h.s["battery_energy_mj"],h.s["committed_mj"],h.s["revision"]),(900,0,3),"delayed accounting final balances")
+            emergency_final = dict(snapshot=copy.deepcopy(h.s), control=copy.deepcopy(h.control), step_id=case["steps"][-1]["step_id"])
         if cid=="ES-09":
             equal((h.s["accounting_status"],h.s["battery_energy_mj"],h.s["committed_mj"]),("UNCERTAIN",1000,500),"unknown consumption remains unresolved")
     equal(count,22,"emergency step count")
     print("[PASS] emergency cutoff, safety epoch, and delayed accounting: 9 cases / 22 steps")
+    require(emergency_final is not None, "missing ES-08 replay result")
+    return emergency_final
+
+
+
+# Phase 4D: independent control-state replay under the simulated accounting profile.
+MODE_CONFIGURATION = dict(high_down_soc=80, high_up_soc=85, normal_down_soc=40,
+                          normal_up_soc=48, halt_soc=10, recovery_soc=15,
+                          upward_dwell_ms=30000, recovery_stable_ms=30000,
+                          recovery_timeout_ms=60000)
+MODE_ORDER = ("ECO_REUSE", "NORMAL", "HIGH_POWER")
+RECOVERY_CHECKS = {"safety", "authorization", "persistence", "checkpoint", "accounting", "task_isolation"}
+MODE_EXPECTED_KEYS = {"operating_mode", "emergency_latched", "latch_trusted", "safety_epoch",
+                      "upward_eligible_since_ms", "recovery_eligible_since_ms", "recovery_attempt_ref",
+                      "recovery_started_ms", "recovery_check_status", "ordinary_permission", "task_states"}
+
+
+def mode_bool(q, *keys):
+    for k in keys:
+        require(type(q[k]) is bool, "invalid Boolean control input: " + k)
+
+
+def mode_ref(value, label):
+    require(isinstance(value, str) and bool(value.strip()), "invalid reference: " + label)
+    return value
+
+
+class ModeRecoveryCase:
+    def __init__(self, baseline, emergency_final, ev, sv):
+        self.ev, self.sv = ev, sv
+        self.s = copy.deepcopy(baseline["snapshot"])
+        self.c = copy.deepcopy(baseline["controller"])
+        self.snapshot_id = mode_ref(baseline["initial_snapshot_id"], "initial snapshot")
+        self.attempts = set()
+        self.history = {}
+        self.attempt_epoch = None
+        self.control_timeout = None
+        self.cfg = MODE_CONFIGURATION
+        if baseline["kind"] == "EMERGENCY_CASE_FINAL":
+            equal(baseline["source_case_id"], "ES-08", "recovery source case")
+            equal(baseline["source_step_id"], emergency_final["step_id"], "recovery source step")
+            equal(self.s, emergency_final["snapshot"], "replayed ES-08 snapshot")
+            for key in ("operating_mode", "emergency_latched", "safety_epoch", "task_states", "ordinary_permission"):
+                equal(self.c[key], emergency_final["control"][key], "replayed ES-08 " + key)
+            expected_consumption = {tid: sum(a["consumed_mj"] for a in self.s["allocations"] if a["task_id"] == tid)
+                                    for tid in self.c["task_states"]}
+            expected_attempts = {tid: sum(a["task_id"] == tid for a in self.s["allocations"])
+                                 for tid in self.c["task_states"]}
+            equal(baseline["task_cumulative_consumption_mj"], expected_consumption, "recovery consumption continuity")
+            equal(baseline["task_attempts_used"], expected_attempts, "recovery attempt continuity")
+        else:
+            equal(baseline["kind"], "EXPLICIT_INITIAL", "baseline kind")
+            equal((self.s["revision"], self.s["allocations"], self.c["ordinary_permission"],
+                   self.c["task_states"]), (0, [], {}, {}), "independent empty baseline")
+        require(not schema_error(sv, self.s), "mode baseline schema")
+        equal(derive(copy.deepcopy(self.s)), self.s, "mode baseline balance")
+        equal(self.s["accounting_mode"], "SIMULATED", "mode evidence profile")
+        equal(self.c["safety_epoch"], self.s["safety_epoch"], "baseline epoch")
+        require(self.c["operating_mode"] in (*MODE_ORDER, "SLEEP_HALT"), "baseline operating mode")
+        mode_bool(self.c, "emergency_latched", "latch_trusted")
+        equal(self.c["latch_trusted"], True, "initial latch trust")
+        require(not self.c["emergency_latched"] or self.c["operating_mode"] == "SLEEP_HALT", "latched active baseline")
+        mode_ref(self.c["clock_id"], "baseline clock")
+        integer(self.c["last_monotonic_ms"], "baseline monotonic time")
+        for key in ("upward_eligible_since_ms", "recovery_eligible_since_ms", "recovery_attempt_ref", "recovery_started_ms"):
+            equal(self.c[key], None, "baseline timer/attempt " + key)
+        equal(self.c["recovery_check_status"], "NOT_STARTED", "initial recovery status")
+        self.tasks = copy.deepcopy(self.c["task_states"])
+
+    def reset_attempt(self):
+        self.c.update(recovery_eligible_since_ms=None, recovery_attempt_ref=None,
+                      recovery_started_ms=None, recovery_check_status="NOT_STARTED", upward_eligible_since_ms=None)
+        self.attempt_epoch = None
+        self.control_timeout = None
+
+    def charge(self, q):
+        e, p = q["event"], q["evidence"]
+        require(not schema_error(self.ev, e), "charge schema")
+        equal(e["operation"], "CHARGE", "charge operation")
+        equal(e["controller_id"], "fixture-controller", "charge controller identity")
+        for key in ("ledger_id", "accounting_boundary_id", "accounting_mode", "safety_epoch"):
+            equal(e[key], self.s[key], "charge " + key)
+        equal(e["previous_revision"], self.s["revision"], "charge previous revision")
+        equal(e["resulting_revision"], self.s["revision"] + 1, "charge next revision")
+        equal(e["sequence"], self.s["revision"] + 1, "charge sequence")
+        equal(e["previous_event_ref"], next(reversed(self.history), None), "charge predecessor")
+        equal(e["initial_snapshot_ref"], self.snapshot_id, "charge baseline")
+        require(e["event_id"] not in self.history, "duplicate charge event")
+        equal(p["evidence_type"], "CHARGE_OBSERVATION", "charge evidence type")
+        equal(p["accounting_revision"], self.s["revision"], "charge observation revision")
+        equal(e["evidence_refs"], [p["evidence_id"]], "charge evidence link")
+        require(not any(p["evidence_id"] in x["evidence_refs"] for x in self.history.values()), "charge evidence replay")
+        amount = integer(p["observed_charge_mj"], "observed charge", 1)
+        equal(e["amount_mj"], amount, "charge amount")
+        self.s["battery_energy_mj"] += amount
+        self.s["revision"] += 1
+        derive(self.s)
+        require(not schema_error(self.sv, self.s), "charge resulting snapshot")
+        equal(self.s, e["resulting_snapshot"], "independent charge balance")
+        self.history[e["event_id"]] = copy.deepcopy(e)
+        return "COMMIT"
+
+    def tick(self, kind, q):
+        c, s, cfg = self.c, self.s, self.cfg
+        t = integer(q["monotonic_ms"], "observation monotonic time")
+        mode_ref(q["clock_id"], "observation clock")
+        mode_bool(q, "interval_trusted", "safety_telemetry_valid", "power_safe", "thermal_safe",
+                  "emergency_stop_requested", "external_halt_required", "recovery_authorized")
+        soc = integer(q["soc_percent"], "SOC")
+        require(soc <= 100, "SOC exceeds 100 percent")
+        require(set(q["mode_permissions"]) == set(MODE_ORDER), "mode permissions keys")
+        mode_bool(q["mode_permissions"], *MODE_ORDER)
+        require(q["requested_mode"] in (None, *MODE_ORDER), "requested mode")
+        continuous = q["interval_trusted"] and q["clock_id"] == c["clock_id"] and t >= c["last_monotonic_ms"]
+        c.update(last_monotonic_ms=t, clock_id=q["clock_id"])
+        mode = c["operating_mode"]
+        halt = (q["emergency_stop_requested"] or q["external_halt_required"] or c["emergency_latched"]
+                or not c["latch_trusted"] or not q["safety_telemetry_valid"] or soc <= cfg["halt_soc"]
+                or s["battery_energy_mj"] <= s["safety_reserve_mj"])
+        if halt:
+            decision = "STAY"
+            if mode != "SLEEP_HALT":
+                c["safety_epoch"] += 1
+                s["safety_epoch"] += 1
+                c["operating_mode"] = "SLEEP_HALT"
+                decision = "HALT_REQUIRED"
+            if q["emergency_stop_requested"]:
+                c["emergency_latched"] = True
+            self.reset_attempt()
+            return decision
+        budget_ok = s["accounting_status"] == "RECONCILED" and s["deficit_mj"] == 0
+        physical_ok = q["power_safe"] and q["thermal_safe"]
+        if mode in MODE_ORDER:
+            require(kind == "CONTROL_TICK", "recovery result in ordinary mode")
+            target = None
+            if mode in ("HIGH_POWER", "NORMAL") and soc < cfg["normal_down_soc"]:
+                target = "ECO_REUSE"
+            elif mode == "HIGH_POWER" and soc < cfg["high_down_soc"]:
+                target = "NORMAL"
+            if target:
+                c.update(operating_mode=target, upward_eligible_since_ms=None)
+                return "REQUIRED_DEGRADATION"
+            if mode == "HIGH_POWER":
+                c["upward_eligible_since_ms"] = None
+                return "STAY"
+            adj = MODE_ORDER[MODE_ORDER.index(mode) + 1]
+            threshold = cfg["normal_up_soc"] if mode == "ECO_REUSE" else cfg["high_up_soc"]
+            eligible = soc >= threshold and q["mode_permissions"][adj] and physical_ok and budget_ok and s["available_mj"] > 0
+            was = c["upward_eligible_since_ms"]
+            if not eligible:
+                c["upward_eligible_since_ms"] = None
+                return "DENY_UPWARD_GUARDS" if q["requested_mode"] else "STAY"
+            if was is None or not continuous:
+                c["upward_eligible_since_ms"] = t
+            if q["requested_mode"] and q["requested_mode"] != adj:
+                return "DENY_ILLEGAL_EDGE"
+            if q["requested_mode"] == adj:
+                if t - c["upward_eligible_since_ms"] >= cfg["upward_dwell_ms"]:
+                    c.update(operating_mode=adj, upward_eligible_since_ms=None)
+                    return "UPWARD_TRANSITION"
+                if was is not None:
+                    return "DENY_DWELL"
+            return "STAY"
+        eligible = (q["recovery_authorized"] and soc >= cfg["recovery_soc"] and physical_ok
+                    and q["mode_permissions"]["ECO_REUSE"] and budget_ok)
+        if mode == "SLEEP_HALT":
+            require(kind == "CONTROL_TICK", "recovery result without active attempt")
+            if not eligible:
+                c["recovery_eligible_since_ms"] = None
+                return "STAY"
+            if c["recovery_eligible_since_ms"] is None or not continuous:
+                c["recovery_eligible_since_ms"] = t
+            if t - c["recovery_eligible_since_ms"] < cfg["recovery_stable_ms"]:
+                return "STAY"
+            attempt = mode_ref(q["new_recovery_attempt_ref"], "new recovery attempt")
+            require(attempt not in self.attempts, "reused recovery attempt")
+            mode_ref(q["recovery_control_authorization_ref"], "recovery control authorization")
+            mode_bool(q, "recovery_control_authorized")
+            require(q["recovery_control_authorized"], "recovery control not authorized")
+            bound = integer(q["recovery_control_energy_bound_mj"], "control bound", 1)
+            require(bound <= s["available_mj"], "recovery control exceeds available budget")
+            equal(q["recovery_control_actual_mj"], 0, "zero-cost simulated recovery only")
+            timeout = integer(q["recovery_control_timeout_ms"], "control timeout", 1)
+            require(timeout <= cfg["recovery_timeout_ms"], "recovery timeout exceeds limit")
+            self.attempts.add(attempt)
+            self.attempt_epoch = c["safety_epoch"]
+            self.control_timeout = timeout
+            c.update(operating_mode="RECOVERY_CHECK", recovery_attempt_ref=attempt,
+                     recovery_started_ms=t, recovery_check_status="PENDING")
+            return "RECOVERY_ENTRY"
+        equal(mode, "RECOVERY_CHECK", "recovery state")
+        if (not eligible or not continuous or self.attempt_epoch != c["safety_epoch"]
+                or t - c["recovery_started_ms"] >= self.control_timeout):
+            c["operating_mode"] = "SLEEP_HALT"
+            self.reset_attempt()
+            return "RECOVERY_FAILED"
+        if kind != "RECOVERY_RESULT":
+            return "STAY"
+        mode_ref(q["report_attempt_ref"], "reported recovery attempt")
+        if q["report_attempt_ref"] != c["recovery_attempt_ref"]:
+            return "DENY_STALE_RECOVERY_RESULT"
+        require(set(q["checks"]) == RECOVERY_CHECKS, "missing or extra recovery checks")
+        mode_bool(q["checks"], *RECOVERY_CHECKS)
+        require(q["reported_status"] in ("FAILED", "PASSED"), "unknown recovery status")
+        passed = q["reported_status"] == "PASSED" and all(q["checks"].values())
+        c["operating_mode"] = "ECO_REUSE" if passed else "SLEEP_HALT"
+        self.reset_attempt()
+        return "RECOVERY_PASSED" if passed else "RECOVERY_FAILED"
+
+    def step(self, step):
+        c, q, kind = self.c, step["inputs"], step["kind"]
+        before = copy.deepcopy(self.s)
+        if kind == "COMMITTED_CHARGE":
+            decision = self.charge(q)
+        elif kind == "RESTART":
+            mode_bool(q, "persisted_state_trusted")
+            if q["persisted_state_trusted"]:
+                mode_bool(q, "persisted_emergency_latched")
+            else:
+                require(q["persisted_emergency_latched"] is None or type(q["persisted_emergency_latched"]) is bool, "invalid persisted latch observation")
+            trusted = q["persisted_state_trusted"] and q["persisted_emergency_latched"] == c["emergency_latched"]
+            c.update(latch_trusted=trusted, emergency_latched=q["persisted_emergency_latched"] if trusted else True,
+                     clock_id=mode_ref(q["new_clock_id"], "restart clock"),
+                     last_monotonic_ms=integer(q["monotonic_ms"], "restart time"), operating_mode="SLEEP_HALT")
+            self.reset_attempt()
+            decision = "RESTART_HALTED" if trusted else "FAIL_CLOSED_RESTART"
+        elif kind == "RESET_LATCH":
+            keys = ("authorization_valid", "initiating_condition_resolved", "current_safety_checks_passed")
+            mode_bool(q, *keys)
+            if c["latch_trusted"] and c["operating_mode"] == "SLEEP_HALT" and all(q[k] for k in keys):
+                c["emergency_latched"] = False
+                self.reset_attempt()
+                decision = "LATCH_RESET"
+            else:
+                decision = "DENY_RESET"
+        elif kind == "REQUEST_TASK_RESUME":
+            mode_bool(q, "readmission_completed")
+            require(c["task_states"][q["task_id"]] == "HOLD" and not q["readmission_completed"], "held task without fresh admission")
+            require(any(a["task_id"] == q["task_id"] and a["attempt_id"] == q["attempt_id"] and
+                        a["status"] == "CLOSED" for a in self.s["allocations"]), "old closed attempt binding")
+            require(integer(q["safety_epoch"], "old task epoch") < c["safety_epoch"], "old task epoch must be stale")
+            decision = "DENY_FRESH_READMISSION_REQUIRED"
+        elif kind in ("CONTROL_TICK", "RECOVERY_RESULT"):
+            decision = self.tick(kind, q)
+        else:
+            raise ValidationFailure("unknown mode step " + kind)
+        if kind != "COMMITTED_CHARGE":
+            before["safety_epoch"] = c["safety_epoch"]
+            equal(self.s, before, "non-accounting control step cannot alter energy/revision")
+        equal(self.s["safety_epoch"], c["safety_epoch"], "effective safety epoch")
+        require(not schema_error(self.sv, self.s), "mode resulting snapshot")
+        equal(derive(copy.deepcopy(self.s)), self.s, "mode resulting balances")
+        equal(c["task_states"], self.tasks, "no automatic task disposition")
+        require(not any(c["ordinary_permission"].values()), "no automatic task permission")
+        ex = step["expected"]
+        fields = MODE_EXPECTED_KEYS | {"decision"}
+        if kind == "COMMITTED_CHARGE":
+            fields |= {"snapshot"}
+        require(set(ex) == fields, "complete mode state assertion fields")
+        actual = {key: c[key] for key in MODE_EXPECTED_KEYS}
+        actual["decision"] = decision
+        if "snapshot" in fields:
+            actual["snapshot"] = self.s
+        equal(actual, ex, step["step_id"] + " independently derived control state")
+        return decision
+
+
+def validate_mode_recovery(fixture, emergency_final, ev, sv):
+    equal(fixture["schema_version"], "0.1.0", "mode fixture version")
+    equal(fixture["profile"], "PHASE4_SIMULATED_RELEASE_ON_HOLD", "mode fixture profile")
+    equal(fixture["case_ids"], ["P4-12", "P4-13", "P4-14"], "mode scenario mapping")
+    equal(fixture["event_schema"], SCHEMA_PATH, "mode event schema")
+    equal(fixture["baseline_fixture"], EMERGENCY_PATH, "mode emergency source")
+    equal(fixture["configuration"], MODE_CONFIGURATION, "mode/recovery specification defaults")
+    equal([c["case_id"] for c in fixture["cases"]], [f"MR-{n:02d}" for n in range(1, 14)], "mandatory mode cases")
+    # Required outcomes are independent of fixture expectations: cases cannot be
+    # removed, shortened or replaced by a series of no-op observations.
+    contracts = [
+        "STAY DENY_DWELL UPWARD_TRANSITION",
+        "STAY DENY_UPWARD_GUARDS STAY DENY_DWELL UPWARD_TRANSITION",
+        "STAY DENY_ILLEGAL_EDGE UPWARD_TRANSITION",
+        "REQUIRED_DEGRADATION",
+        "COMMIT RESTART_HALTED DENY_RESET LATCH_RESET STAY",
+        "FAIL_CLOSED_RESTART STAY",
+        "LATCH_RESET STAY STAY STAY STAY RECOVERY_ENTRY RECOVERY_PASSED DENY_FRESH_READMISSION_REQUIRED",
+        "STAY RECOVERY_ENTRY RECOVERY_FAILED",
+        "STAY RECOVERY_ENTRY RECOVERY_FAILED",
+        "STAY RECOVERY_ENTRY RECOVERY_FAILED",
+        "STAY RECOVERY_ENTRY HALT_REQUIRED",
+        "STAY RECOVERY_ENTRY RECOVERY_FAILED STAY RECOVERY_ENTRY DENY_STALE_RECOVERY_RESULT RECOVERY_PASSED",
+        "STAY DENY_DWELL UPWARD_TRANSITION",
+    ]
+    count = 0
+    for n, (case, contract) in enumerate(zip(fixture["cases"], contracts), 1):
+        cid = case["case_id"]
+        equal(case["baseline"]["kind"], "EMERGENCY_CASE_FINAL" if n == 7 else "EXPLICIT_INITIAL", cid + " required baseline")
+        h = ModeRecoveryCase(case["baseline"], emergency_final, ev, sv)
+        initial_modes = ("ECO_REUSE", "NORMAL", "ECO_REUSE", "HIGH_POWER",
+                         "SLEEP_HALT", "SLEEP_HALT", "SLEEP_HALT", "SLEEP_HALT",
+                         "SLEEP_HALT", "SLEEP_HALT", "SLEEP_HALT", "SLEEP_HALT", "ECO_REUSE")
+        equal(h.c["operating_mode"], initial_modes[n-1], cid + " initial mode")
+        equal(h.c["emergency_latched"], n in (5, 6, 7), cid + " initial latch")
+        expected_decisions = contract.split()
+        equal(len(case["steps"]), len(expected_decisions), cid + " step coverage")
+        # Check the specific boundary and failure causes, not only final outcomes.
+        inputs = [step["inputs"] for step in case["steps"]]
+        if n == 1:
+            equal([x["monotonic_ms"] - inputs[0]["monotonic_ms"] for x in inputs], [0, 29000, 30000], "29/30 second dwell boundary")
+        if n == 2:
+            require(inputs[2]["monotonic_ms"] > inputs[0]["monotonic_ms"], "interrupted dwell interval")
+            require(inputs[1]["soc_percent"] < MODE_CONFIGURATION["high_up_soc"] or
+                    not inputs[1]["mode_permissions"]["HIGH_POWER"] or not inputs[1]["power_safe"] or
+                    not inputs[1]["thermal_safe"], "upward eligibility interruption")
+            equal([inputs[i]["monotonic_ms"] - inputs[2]["monotonic_ms"] for i in (3, 4)], [29000, 30000], "restarted dwell boundary")
+        if n == 3:
+            equal(inputs[1]["requested_mode"], "HIGH_POWER", "direct upward skip target")
+            require(inputs[1]["monotonic_ms"] - inputs[0]["monotonic_ms"] >= MODE_CONFIGURATION["upward_dwell_ms"], "skip after dwell")
+        if n == 5:
+            require(inputs[1]["persisted_state_trusted"] and inputs[1]["persisted_emergency_latched"], "trusted latched restart")
+            equal(inputs[2]["authorization_valid"], False, "unauthorized reset")
+        if n == 6:
+            equal(inputs[0]["persisted_state_trusted"], False, "untrusted restart")
+        if n == 7:
+            require(inputs[2]["soc_percent"] < MODE_CONFIGURATION["recovery_soc"], "interrupted recovery stability")
+            equal([inputs[i]["monotonic_ms"] - inputs[3]["monotonic_ms"] for i in (4, 5)], [29000, 30000], "recovery stability 29/30 second boundary")
+        if n == 8:
+            equal(inputs[2]["reported_status"], "FAILED", "explicit recovery failure")
+        if n == 9:
+            require(inputs[2]["monotonic_ms"] - inputs[1]["monotonic_ms"] >= MODE_CONFIGURATION["recovery_timeout_ms"], "timeout scenario")
+        if n == 10:
+            require(not inputs[2]["recovery_authorized"] or inputs[2]["soc_percent"] < MODE_CONFIGURATION["recovery_soc"] or
+                    not inputs[2]["power_safe"] or not inputs[2]["thermal_safe"] or not inputs[2]["mode_permissions"]["ECO_REUSE"],
+                    "recovery eligibility loss scenario")
+        if n == 11:
+            equal((inputs[2]["emergency_stop_requested"], inputs[2]["reported_status"]), (True, "PASSED"), "simultaneous emergency and success")
+        if n == 12:
+            equal(inputs[5]["report_attempt_ref"], inputs[1]["new_recovery_attempt_ref"], "old result identity")
+            equal(inputs[6]["report_attempt_ref"], inputs[4]["new_recovery_attempt_ref"], "new result identity")
+        if n == 13:
+            equal(inputs[1]["interval_trusted"], False, "untrusted dwell interval")
+        for index, (step, expected_decision) in enumerate(zip(case["steps"], expected_decisions), 1):
+            equal(step["step_id"], f"{cid}-{index:02d}", "mode step identity")
+            equal(h.step(step), expected_decision, step["step_id"] + " required outcome")
+            count += 1
+            print(f"[PASS] {step['step_id']} {step['kind']} {expected_decision}")
+    equal(count, 49, "mode recovery step count")
+    print("[PASS] mode transition, latch persistence, and bounded recovery: 13 cases / 49 steps")
 
 
 
@@ -1255,7 +1606,7 @@ def main(argv=None):
                         help="RBA repository root (default: parent of scripts)")
     parser.add_argument("--require-complete",action="store_true",help="fail if any of P4-01..25 remain incomplete")
     args = parser.parse_args(argv)
-    print("RBA v0.1.0 - Phase 4 scoped accounting validation")
+    print("RBA v0.1.0 - Phase 4 scoped accounting and control validation")
     try:
         for name in REQUIRED:
             path = args.root/name
@@ -1279,8 +1630,10 @@ def main(argv=None):
             Draft202012Validator.check_schema(phase3_schema)
             phase3_schemas[name]=StrictValidator(phase3_schema,format_checker=FORMATS)
         emergency=read_json(args.root/EMERGENCY_PATH)
-        validate_emergency(emergency,baselines,phase3,phase3_schemas,ev,sv)
-        print("[PASS] Scoped fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps + 22 emergency steps")
+        emergency_final = validate_emergency(emergency,baselines,phase3,phase3_schemas,ev,sv)
+        mode_fixture = read_json(args.root/MODE_RECOVERY_PATH)
+        validate_mode_recovery(mode_fixture,emergency_final,ev,sv)
+        print("[PASS] Scoped fixtures: 10 shared steps + 18 independent ledger cases + 18 reconciliation steps + 22 emergency steps + 49 mode/recovery steps")
         print("[COVERED] " + ", ".join(sorted(COVERED)))
         print("[PARTIAL] " + ", ".join(sorted(PARTIAL)))
         print("[PENDING] " + ", ".join(sorted(ALL_CASES - COVERED - PARTIAL)))
@@ -1300,4 +1653,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
-
