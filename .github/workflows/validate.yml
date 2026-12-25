@@ -215,6 +215,13 @@ jobs:
             "examples/emergency-safety-epoch.json"
             "examples/emergency-interruption.json"
             "examples/mode-recovery-integration.json"
+            "specs/ras-reuse-policy.md"
+            "specs/verification-gate.md"
+            "specs/task-lifecycle-protocol.md"
+            "examples/ras-direct-reuse.json"
+            "examples/ras-adapted-reuse.json"
+            "examples/verification-failed.json"
+            "examples/reuse-verification-integration.json"
             "scripts/validate_phase4.py"
           )
 
@@ -231,14 +238,18 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/validate_phase4.py
 
-      - name: Run Phase 4A-4D scoped validation
+      - name: Run Phase 4A-4E scoped validation
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/rba-phase4-validation.log"
           python -u scripts/validate_phase4.py | tee "$log"
 
-          # Reject a successful run of an older validator that skips Phase 4D.
+          # Reject older validators that report success without running all required cases.
           grep -Fx "[PASS] mode transition, latch persistence, and bounded recovery: 13 cases / 49 steps" "$log" >/dev/null
+          if ! grep -Fx "[PASS] reuse, authorization, and verification: 17 cases / 97 steps / 60 ledger events" "$log" >/dev/null; then
+            echo "[FAIL] Phase 4E validation result missing; update scripts/validate_phase4.py." >&2
+            exit 1
+          fi
 
       - name: Require complete Phase 4 conformance (manual opt-in)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.require_complete_phase4 == true }}
@@ -250,20 +261,20 @@ jobs:
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/rba-phase4-validation.log"
-          echo "[PASS] RBA Phase 4A-4D scoped validation completed."
+          echo "[PASS] RBA Phase 4A-4E scoped validation completed."
           echo "[PASS] Phase 4D: 13 cases / 49 mode and recovery steps."
+          echo "[PASS] Phase 4E: 17 cases / 97 reuse-verification steps / 60 ledger events."
           echo "A scoped PASS is not proof of complete Phase 4 conformance."
           echo "Scope: simulated energy accounting and logical control, not real hardware or production safety."
 
           # Use the actual validator output rather than hard-coded coverage.
           {
-            echo "## RBA Phase 4A-4D validation"
+            echo "## RBA Phase 4A-4E validation"
             echo
             echo '```text'
             grep -E '^\[(COVERED|PARTIAL|PENDING|COVERAGE|RESULT)\]' "$log"
             echo '```'
             echo
-            echo "Scope: simulated energy accounting and logical control only."
+            echo "Scope: simulated energy accounting, logical control, and reuse/verification only."
             echo "A scoped PASS is not proof of complete Phase 4 conformance."
           } >> "$GITHUB_STEP_SUMMARY"
-
